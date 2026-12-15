@@ -22,12 +22,14 @@ def test_app_manifest_has_exact_runtime_identity_and_defaults() -> None:
     manifest = (APP / "config.yaml").read_text(encoding="utf-8")
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
-    assert VERSION == "1.6.0"
+    assert VERSION == "1.7.0"
     assert project["project"]["version"] == VERSION
     assert _manifest_version(manifest) == VERSION
 
     for required in (
         "slug: price_watch",
+        "ingress: true",
+        "ingress_port: 8099",
         "  - aarch64",
         "  - amd64",
         "startup: application",
@@ -68,7 +70,6 @@ def test_app_manifest_has_exact_runtime_identity_and_defaults() -> None:
         "host_network:",
         "privileged:",
         "full_access:",
-        "ingress:",
         "ports:",
         "SUPERVISOR_TOKEN",
         "password",

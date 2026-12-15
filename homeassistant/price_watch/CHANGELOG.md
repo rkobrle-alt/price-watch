@@ -1,3 +1,11 @@
+# 1.7.0
+
+- Add a Czech responsive Ingress dashboard for catalog mode with product photos,
+  search, filters, top ten discounts, observed 24-hour drops and daily charts.
+- Edit favorites, hidden offers and targets live. Restore inherited options from
+  each product detail. Shared edits persist in App data independently of schema 9.
+- Preserve scheduled delivery and existing history. No host port is exposed.
+
 # 1.6.0
 
 - Configure favorites, exact target prices, hidden offers and category filters

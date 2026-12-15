@@ -15,6 +15,7 @@ from applications.catalog_monitoring import (
 from applications.daily_digest import DailyDigestConfig, DailyDigestWorkflow
 from applications.homeassistant.digest import compose_daily_digest
 from applications.homeassistant.watch_options import _PersonalWatchOptions
+from infrastructure.dashboard import Dashboard
 from applications.homeassistant.digest_refresh import _LidlDigestRefresher
 from applications.homeassistant.configuration import HomeAssistantConfig
 from applications.operational_monitoring import (
@@ -96,6 +97,7 @@ class _HomeAssistantComposition:
     storage_status: "_StorageStatusComposition | None" = None
     maintenance_status: "_MaintenanceStatusComposition | None" = None
     operational: "_OperationalComposition | None" = None
+    dashboard: Dashboard | None = None
 
     def __post_init__(self) -> None:
         if (self.workflow is None) == (self.catalog_workflow is None):
@@ -353,6 +355,8 @@ def _compose_catalog(
     state_store = SqliteStateStore(catalog_config.database_file)
     page_store = SqliteMissingProductPageStore(catalog_config.database_file)
     snapshot_reader = PageAwareSnapshotReader(state_store, page_store)
+    dashboard = Dashboard(catalog_config.database_file, snapshot_reader,
+                          watch_source or _PersonalWatchOptions().source())
     reservation_store = SqliteNotificationReservationStore(
         catalog_config.database_file
     )
@@ -383,6 +387,7 @@ def _compose_catalog(
     return _HomeAssistantComposition(
         workflow=None,
         catalog_workflow=catalog_workflow,
+        dashboard=dashboard,
         status_publisher=status_publisher,
         rules=(
             _create_rules(
@@ -405,7 +410,7 @@ def _compose_catalog(
             LidlMarketingPromotionSource(text_client),
             catalog_config.timeout_seconds,
             _LidlDigestRefresher(batch_synchronizer),
-            watch_preference_source=watch_source,
+            watch_preference_source=dashboard,
         ),
         catalog_status=_CatalogStatusComposition(
             publisher=HomeAssistantCatalogStatusPublisher(

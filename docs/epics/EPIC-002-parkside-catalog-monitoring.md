@@ -177,3 +177,8 @@ ADR-0040 / STORY-044 adds favorites, target prices, name-derived category filter
 and hiding through native HA settings. Hidden choices override watches, current
 same-currency observations are required for target hits, and the existing daily
 email and price-history evidence are retained. No history is deleted.
+
+## v1.7.0 — Interactive catalog
+
+ADR-0041 / STORY-045 adds a shared Ingress dashboard, filters, price charts,
+daily decreases and live edits to daily watch preferences.

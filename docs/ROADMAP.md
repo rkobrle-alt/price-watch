@@ -572,3 +572,7 @@ ADR-0040 / STORY-044: native HA favorites, exact target prices, editable categor
 filters and hidden offers. Prioritize explicit watches within bounded refresh,
 retain observed-price evidence, discount novelty and single-message delivery.
 Empty preference lists preserve existing behavior; schema remains 9.
+
+## v1.7.0 — Interactive catalog
+
+ADR-0041 / STORY-045 adds Supervisor Ingress, live preferences and price charts.

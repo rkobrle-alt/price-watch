@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 1.7 adds an interactive Home Assistant Ingress dashboard in catalog mode.
+See the [dashboard guide](homeassistant/price_watch/DOCS.md#dashboard-v17).
+
 Price Watch monitors products, compares their durable previous state, evaluates
 price and availability rules and delivers notifications.
 

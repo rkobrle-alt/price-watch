@@ -1,0 +1,139 @@
+"""Catalog projection and atomic per-field preferences shared with daily preparation."""
+
+import json
+import re
+import sqlite3
+from contextlib import closing
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from threading import RLock
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+from core.domain import Currency, Money, ProductId
+from core.pricing import PriceHistoryEngine
+from core.state import LatestSnapshotReader, StateSnapshot
+from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
+from infrastructure.persistence.sqlite import SqliteStateStore
+from infrastructure.providers.lidl import LidlWatchPreferenceSource
+
+
+class Dashboard:
+    """Expose the shared catalog and resolve edits without restarting the monitor."""
+
+    def __init__(self, path: Path, reader: LatestSnapshotReader, base: LidlWatchPreferenceSource) -> None:
+        """Bind existing stores without touching disk at composition time."""
+        self.path = path
+        self.reader = reader
+        self.base = base
+        self.file = path.with_name("dashboard-watch.json")
+        self.lock = RLock()
+        self.zone = ZoneInfo("Europe/Prague")
+
+    def _read(self) -> dict:
+        return json.loads(self.file.read_text("utf8")) if self.file.exists() else {}
+
+    def resolve(self, snapshots: tuple[StateSnapshot, ...]) -> DigestWatchPreferences:
+        """Merge field overrides with v1.6 options for this exact observation set."""
+        base = self.base.resolve(snapshots)
+        inherited = {p.product_id: p for p in base.product_rules}
+        with self.lock:
+            edits = self._read()
+        rules = []
+        for snapshot in snapshots:
+            product = snapshot.product
+            old = inherited.get(product.id)
+            fields = edits.get(str(product.id.value), {})
+            favorite = fields.get("favorite", bool(old and old.favorite))
+            hidden = fields.get("hidden", bool(old and old.hidden))
+            target = old and old.target_price
+            if "target" in fields:
+                value = fields["target"]
+                target = Money(Decimal(value[0]), Currency(value[1])) if value else None
+            if favorite or hidden or target:
+                rules.append(WatchProductPreference(product.id, favorite, target, hidden))
+        return DigestWatchPreferences(tuple(rules), base.category_rules, base.included_categories)
+
+    def edit(self, data: dict) -> dict:
+        """Accept a single validated change for an existing SKU."""
+        if not isinstance(data, dict) or set(data) != {"id", "field", "value"}:
+            raise ValueError
+        key, field, value = data["id"], data["field"], data["value"]
+        identifier = ProductId(UUID(str(key)))
+        snapshot = SqliteStateStore(self.path).load(identifier)
+        if snapshot is None or key != str(identifier.value):
+            raise ValueError
+        if field == "target":
+            if value is not None:
+                if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,9}(?:[.][0-9]{1,2})?", value):
+                    raise ValueError
+                value = [value, snapshot.product.currency.value]
+        elif field not in ("favorite", "hidden", "reset") or not isinstance(value, bool):
+            raise ValueError
+        with self.lock:
+            edits = self._read()
+            if field == "reset":
+                edits.pop(key, None)
+            else:
+                edits.setdefault(key, {})[field] = value
+            temp = self.file.with_suffix(".tmp")
+            temp.write_text(json.dumps(edits), encoding="utf8")
+            temp.replace(self.file)
+        return {"saved": True}
+
+    def _opening(self, now: datetime) -> dict:
+        # App observations are appended by a single chronological writer.
+        prices = {}
+        with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)) as db:
+            for key, raw in db.execute("SELECT product_id,snapshot FROM observations ORDER BY sequence DESC"):
+                record = json.loads(raw)
+                at = datetime.fromisoformat(record["timestamp"])
+                if at < now - timedelta(hours=24):
+                    break
+                product = record["product"]
+                if at <= now and product["availability"]:
+                    price = product["current_price"]
+                    prices[key, price["currency"]] = Decimal(price["amount"])
+        return prices
+
+    def catalog(self, now: datetime) -> dict:
+        """Project latest offers and same-currency net decreases in the last day."""
+        snapshots = self.reader.latest_snapshots()
+        policy = DigestWatchPolicy(self.resolve(snapshots))
+        opening = self._opening(now)
+        items = []
+        for s in snapshots:
+            p = s.product
+            key, currency = str(p.id.value), p.currency.value
+            price = p.current_price.amount
+            rule = policy.preference(p)
+            target = rule and rule.target_price
+            start = opening.get((key, currency), price)
+            items.append(dict(
+                id=key, name=p.name, url=p.url, image=p.image_url, price=str(price),
+                currency=currency, available=p.availability, discount=str(p.discount_percent.value),
+                reference=str(p.original_price.amount) if p.original_price else None,
+                observed=s.timestamp.isoformat(), categories=policy.categories(p),
+                favorite=bool(rule and rule.favorite), hidden=bool(rule and rule.hidden),
+                target=str(target.amount) if target else None,
+                targetCurrency=target.currency.value if target else currency,
+                status=policy.target_status(p, s.timestamp, now).value,
+                drop=str(max(0, start - price)) if p.availability and s.timestamp <= now else "0",
+            ))
+        return {"items": items, "asOf": now.isoformat()}
+
+    def history(self, key: str, now: datetime) -> dict:
+        """Return available same-currency daily closes and the existing value rating."""
+        history = SqliteStateStore(self.path).history(ProductId(UUID(key)))
+        if not history:
+            raise ValueError
+        last = history[-1]
+        assessment = PriceHistoryEngine(self.zone).assess(last, history, now)
+        points = {}
+        for s in sorted(history, key=lambda x: x.timestamp.astimezone(UTC)):
+            if s.timestamp <= now and s.product.availability and s.product.currency == last.product.currency:
+                points[s.timestamp.astimezone(self.zone).date().isoformat()] = str(s.product.current_price.amount)
+        return dict(points=list(points.items()), rating=assessment.rating.value,
+                    minimum=str(assessment.minimum_90.amount) if assessment.minimum_90 else None,
+                    usual=str(assessment.usual_price.amount) if assessment.usual_price else None)

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="cs">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Price Watch · Parkside</title>
+        <link rel="stylesheet" href="style.css" />
+        <script defer src="app.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <div class="brand">
+                    <svg
+                        width="37"
+                        height="37"
+                        viewBox="0 0 40 40"
+                        aria-hidden="true"
+                    >
+                        <rect width="40" height="40" rx="12" fill="#bef36b" />
+                        <path
+                            d="M8 13l9 9 6-6 9 10m-9 0h9v-9"
+                            fill="none"
+                            stroke="#173d33"
+                            stroke-width="3.5"
+                        /></svg
+                    >Price Watch
+                </div>
+                <button id="refresh">↻ Obnovit</button>
+            </header>
+            <section class="hero">
+                <small>PARKSIDE &nbsp; / &nbsp; LIDL ČESKO</small>
+                <h1>Přehled nabídek</h1>
+                <div id="stamp">Načítám katalog…</div>
+                <nav id="tabs" aria-label="Výběr nabídek"></nav>
+            </section>
+            <section class="filters">
+                <input
+                    id="query"
+                    type="search"
+                    placeholder="Hledat nářadí, model…"
+                    aria-label="Hledat"
+                />
+                <select id="cat" aria-label="Kategorie">
+                    <option value="">Všechny kategorie</option>
+                </select>
+                <select id="stock" aria-label="Dostupnost">
+                    <option value="">Dostupnost</option>
+                    <option value="yes">Skladem</option>
+                    <option value="no">Nedostupné</option>
+                </select>
+                <input
+                    type="number"
+                    min="0"
+                    id="max"
+                    placeholder="Cena do Kč"
+                    aria-label="Cena do Kč"
+                />
+                <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    id="min"
+                    placeholder="Sleva od %"
+                    aria-label="Sleva od %"
+                />
+                <button id="clear">Zrušit filtry</button>
+            </section>
+            <div class="line">
+                <strong id="summary"></strong
+                ><select id="sort" aria-label="Řazení">
+                    <option value="discount">Nejvyšší sleva</option>
+                    <option value="price">Nejnižší cena</option>
+                    <option value="observed">Poslední kontrola</option>
+                    <option value="name">Abecedně</option>
+                </select>
+            </div>
+            <p id="note"></p>
+            <div id="alert" role="status"></div>
+            <section id="cards"></section>
+            <button id="more" hidden>Načíst další</button>
+            <dialog id="detail">
+                <form method="dialog">
+                    <button aria-label="Zavřít" class="close">×</button>
+                </form>
+                <div id="info"></div>
+                <form id="goal">
+                    <label for="amount">Cílová cena</label>
+                    <div class="line">
+                        <input
+                            id="amount"
+                            inputmode="decimal"
+                            placeholder="Částka"
+                            required
+                        /><button class="primary">Uložit</button
+                        ><button type="button" id="remove">Zrušit cíl</button>
+                    </div>
+                </form>
+                <p id="notice" role="status"></p>
+                <div id="chart"></div>
+                <button id="reset">Obnovit volby z konfigurace</button>
+            </dialog>
+        </main>
+    </body>
+</html>

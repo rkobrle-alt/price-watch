@@ -1,5 +1,9 @@
 # Price Watch
 
+Open the v1.7 web UI in catalog mode for photos, price charts, search and
+live favorites, targets and hiding. Dashboard edits apply to the next daily
+email without restarting. See DOCS.md for shared preference behavior.
+
 Price Watch automatically discovers Lidl Czech Republic Parkside catalog
 candidates, refreshes products in durable bounded batches and delegates
 notifications to a Home Assistant notify entity.

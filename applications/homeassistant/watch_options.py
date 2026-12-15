@@ -58,7 +58,7 @@ def _parse_personal_watch(document: Mapping[str, object]) -> _PersonalWatchOptio
         _strings(document.get("favorite_product_urls", [])), _strings(document.get("hidden_product_urls", [])),
         tuple(targets), categories, _strings(document.get("included_categories", [])),
     )
-    return options if options.active else None
+    return options if options.active or categories != _DEFAULT_CATEGORIES else None
 
 
 def _strings(value: object) -> tuple[str, ...]:

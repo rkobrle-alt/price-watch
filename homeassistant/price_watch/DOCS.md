@@ -1,5 +1,34 @@
 # Price Watch Home Assistant App
 
+## Dashboard v1.7
+
+V režimu katalogu otevřete Nastavení → Aplikace → Price Watch → Otevřít webové
+rozhraní. V detailu aplikace můžete zapnout zobrazení v postranním panelu.
+Přístup zajišťuje Home Assistant Ingress. Aplikace nezveřejňuje síťový port.
+V režimu pevných URL běží původní sledování bez webového katalogu.
+
+TOP 10 vybírá dostupné produkty s největší procentní slevou proti referenční
+ceně. Pokles za 24 hodin porovnává první a poslední dostupnou cenu ve stejné
+měně v posledních 24 hodinách. Čas posledního pozorování je na kartě.
+Tlačítko Obnovit načte uložené údaje bez nového stahování z obchodu.
+Filtry platí pro aktuální zobrazení. Graf ukazuje poslední dostupnou cenu
+v každém pozorovaném dni podle pražského času. Posuvníkem vyberete den.
+Obrázky načítá prohlížeč přes HTTPS ze zdroje uvedeného u nabídky.
+
+Srdce, Skrýt, Vrátit a cílová cena platí pro celou instalaci i příští denní
+přehled bez restartu. Cíl má měnu produktu. V detailu lze zrušit cíl nebo
+obnovit všechny volby produktu z konfigurace v1.6. Jednotlivé upravené volby
+mají před konfigurací přednost. Jsou uloženy v /data/dashboard-watch.json
+podle identity produktu. Zálohujte celou aplikaci, samotný export katalogu
+tento soubor nezahrnuje. Změny již odeslaný e-mail neopakují.
+
+Ingress routes are relative to the app root. GET / serves the dashboard,
+GET /catalog returns items and asOf, GET /history/<UUID> returns daily points
+and price context. POST /edit accepts a JSON object with id, field and value
+and requires X-Price-Watch set to 1. Supported fields are favorite, hidden,
+target (decimal string or null) and reset (true). The UI uses these routes
+through Supervisor only. No Supervisor credential is exposed to the browser.
+
 ## Catalog mode
 
 New installations enable `catalog_enabled`. Price Watch reads only the

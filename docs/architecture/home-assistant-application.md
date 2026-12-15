@@ -195,3 +195,8 @@ without I/O and composes the pure Lidl resolver into catalog seeds and daily
 preparation. Supervisor owns option persistence; SQLite schema remains 9.
 Inactive defaults preserve prior output. Saving options and restarting applies
 the selection to the next eligible digest, preserving delivery reservations.
+
+ADR-0041 adds an internal Supervisor-only dashboard listener for catalog mode.
+Infrastructure merges atomic per-product overrides into the existing preference
+source at read time. Data is shared by the installation. App configuration
+continues to supply inherited defaults and category rules.

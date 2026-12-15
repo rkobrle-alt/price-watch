@@ -2,6 +2,8 @@
 
 import os
 import sys
+from contextlib import nullcontext
+from infrastructure.dashboard import serve_dashboard
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -216,7 +218,10 @@ def run(
 
     scheduler = IntervalScheduler(cycle, delay)
     try:
-        result = scheduler.run(composition.interval, max_cycles)
+        listener = (serve_dashboard(composition.dashboard)
+                    if composition.dashboard is not None and max_cycles is None else nullcontext())
+        with listener:
+            result = scheduler.run(composition.interval, max_cycles)
     except _TerminationRequested:
         _write_watch_outcome(
             stdout,
