@@ -93,7 +93,7 @@ class DigestPromotionPolicy:
             raise ValueError("fallback digest cannot include a promotion")
         heading, _, rest = digest.message.partition("\n")
         warning = "Dnešní akci Lidlu se nepodařilo ověřit. Přehled slev odesíláme bez reklamního banneru."
-        return replace(digest, message=f"{heading}\n{warning}\n{rest}")
+        return replace(digest, message=f"{heading}\n{warning}\n{rest}", promotion_missing=True)
 
 
 def _validate_timestamp(value: object) -> None:

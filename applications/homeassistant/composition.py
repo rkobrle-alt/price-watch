@@ -290,6 +290,7 @@ def _compose_homeassistant(
             clock,
             notification_id_factory,
             personal_watch=config.personal_watch,
+            daily_digest_html=config.daily_digest_html,
         )
     application = cast(ApplicationConfig, config.application)
     provider = LidlParksideProvider(
@@ -340,6 +341,7 @@ def _compose_catalog(
     clock: Callable[[], datetime],
     notification_id_factory: Callable[[], UUID],
     personal_watch: _PersonalWatchOptions | None = None,
+    daily_digest_html: bool = False,
 ) -> _HomeAssistantComposition:
     text_client = UrllibTextHttpClient(
         timeout_seconds=catalog_config.timeout_seconds,
@@ -411,6 +413,7 @@ def _compose_catalog(
             catalog_config.timeout_seconds,
             _LidlDigestRefresher(batch_synchronizer),
             watch_preference_source=dashboard,
+            html_enabled=daily_digest_html,
         ),
         catalog_status=_CatalogStatusComposition(
             publisher=HomeAssistantCatalogStatusPublisher(

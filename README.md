@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 1.8 adds optional [HTML daily email](homeassistant/price_watch/DOCS.md#html-e-mail-v18)
+for Home Assistant SMTP entities, with a complete text alternative.
+
 Version 1.7 adds an interactive Home Assistant Ingress dashboard in catalog mode.
 See the [dashboard guide](homeassistant/price_watch/DOCS.md#dashboard-v17).
 

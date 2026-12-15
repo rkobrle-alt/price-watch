@@ -182,3 +182,8 @@ email and price-history evidence are retained. No history is deleted.
 
 ADR-0041 / STORY-045 adds a shared Ingress dashboard, filters, price charts,
 daily decreases and live edits to daily watch preferences.
+
+## v1.8.0 — HTML email
+
+ADR-0042 / STORY-046 preserves a single daily dispatch with an optional rich
+SMTP presentation and a complete plain-text alternative.

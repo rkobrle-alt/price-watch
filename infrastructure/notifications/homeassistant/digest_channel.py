@@ -1,6 +1,7 @@
 """Daily discount digest delivery through Home Assistant."""
 
 import re
+from infrastructure.notifications.homeassistant.html_digest import _render_html, _DASHBOARD
 from typing import cast
 
 from core.notifications import (
@@ -21,6 +22,8 @@ class HomeAssistantDailyDiscountDigestChannel:
         client: HomeAssistantClient,
         entity_id: str,
         title: str = "Price Watch Daily Digest",
+        *,
+        html_enabled: bool = False,
     ) -> None:
         """Configure the client, destination entity and message title."""
         if not callable(getattr(client, "call_service", None)):
@@ -36,21 +39,20 @@ class HomeAssistantDailyDiscountDigestChannel:
         self._client = cast(HomeAssistantClient, client)
         self._entity_id = entity_id
         self._title = title
+        if not isinstance(html_enabled, bool):
+            raise TypeError("html_enabled must be a boolean")
+        self._html_enabled = html_enabled
 
     def send(self, digest: DailyDiscountDigest) -> None:
-        """Deliver one immutable digest through `notify.send_message`."""
+        """Dispatch exactly one HA action with the selected presentation."""
         if not isinstance(digest, DailyDiscountDigest):
             raise TypeError("digest must be a DailyDiscountDigest")
+        data = {"entity_id": self._entity_id, "title": self._title, "message": digest.message}
+        if self._html_enabled:
+            data["html"] = _render_html(digest)
+            data["message"] = f"Dashboard Price Watch · {_DASHBOARD}\n\n{digest.message}"
         try:
-            self._client.call_service(
-                "notify",
-                "send_message",
-                {
-                    "entity_id": self._entity_id,
-                    "title": self._title,
-                    "message": digest.message,
-                },
-            )
+            self._client.call_service("smtp" if self._html_enabled else "notify", "send_message", data)
         except HomeAssistantRequestRejectedError as error:
             raise NotificationDeliveryRejectedError("Home Assistant rejected the daily digest request before execution") from error
         except HomeAssistantError as error:

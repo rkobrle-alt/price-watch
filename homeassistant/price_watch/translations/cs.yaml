@@ -1,4 +1,7 @@
 configuration:
+  daily_digest_html:
+    name: HTML denní přehled
+    description: Fotografie, barevné hodnocení a odkazy na dashboard. Vyžaduje entitu SMTP a aplikaci z oficiálního repozitáře Price Watch.
   favorite_product_urls:
     name: Oblíbené produkty
     description: Odkazy na produkty Lidlu, které chcete v denním přehledu i bez slevy. Po uložení restartujte Price Watch.

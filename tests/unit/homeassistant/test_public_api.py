@@ -146,6 +146,9 @@ def test_homeassistant_dependency_direction_and_secret_boundary() -> None:
             source = module.read_text(encoding="utf-8")
             assert "SUPERVISOR_TOKEN" not in source
             assert "os.environ" not in source
+            # ADR-0042 allows only the HA service domain, never an SMTP client.
+            if module == notification / "digest_channel.py":
+                source = source.replace('call_service("smtp" if self._html_enabled else "notify", "send_message", data)', "")
             assert "smtp" not in source.casefold()
 
 

@@ -28,10 +28,13 @@ class DailyDiscountDigest:
     price_assessments: tuple[PriceHistoryAssessment, ...] = ()
     watch_preferences: DigestWatchPreferences | None = None
     baseline_product_ids: tuple[ProductId, ...] | None = None
+    promotion_missing: bool = False
 
     def __post_init__(self) -> None:
         """Validate digest values without performing side effects."""
         _validate_date(self.calendar_date, "calendar_date")
+        if not isinstance(self.promotion_missing, bool) or (self.promotion_missing and self.promotion is not None):
+            raise ValueError("promotion_missing requires a boolean and an absent promotion")
         _validate_timestamp(self.created_at, "created_at")
         _validate_products(self.products)
         if not isinstance(self.message, str):

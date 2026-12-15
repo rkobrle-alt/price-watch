@@ -576,3 +576,8 @@ Empty preference lists preserve existing behavior; schema remains 9.
 ## v1.7.0 — Interactive catalog
 
 ADR-0041 / STORY-045 adds Supervisor Ingress, live preferences and price charts.
+
+## v1.8.0 — HTML email
+
+ADR-0042 / STORY-046 adds an optional SMTP alternative with photos, ratings
+and links to the managed dashboard.

@@ -26,6 +26,7 @@ from core.domain import Percentage, ValidationError
 _ALLOWED_KEYS = frozenset(
     {
         *_PERSONAL_WATCH_KEYS,
+        "daily_digest_html",
         "product_urls",
         "notify_entity",
         "interval_seconds",
@@ -81,9 +82,12 @@ class HomeAssistantConfig:
     retention_preview_days: int | None = None
     migration_import: HomeAssistantMigrationImport | None = None
     personal_watch: _PersonalWatchOptions | None = None
+    daily_digest_html: bool = False
 
     def __post_init__(self) -> None:
         """Validate mode selection and Home Assistant-specific invariants."""
+        if not isinstance(self.daily_digest_html, bool):
+            raise TypeError("daily_digest_html must be a boolean")
         if self.personal_watch is not None:
             if not isinstance(self.personal_watch, _PersonalWatchOptions):
                 raise TypeError("personal_watch must be validated options or None")
@@ -186,6 +190,7 @@ def parse_homeassistant_options(
             ),
             daily_digest=daily_digest,
             personal_watch=_parse_personal_watch(document),
+            daily_digest_html=cast(bool, document.get("daily_digest_html", False)),
             individual_notifications_enabled=cast(
                 bool,
                 document.get("individual_notifications_enabled", True),

@@ -1,4 +1,7 @@
 configuration:
+  daily_digest_html:
+    name: HTML daily digest
+    description: Photos, value badges and dashboard links. Requires an SMTP notify entity and the managed Price Watch repository installation.
   favorite_product_urls:
     name: Favorite products
     description: Lidl product links to include in the daily digest even without a discount. Restart Price Watch after saving.

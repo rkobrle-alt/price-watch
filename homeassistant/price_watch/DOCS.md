@@ -1,5 +1,26 @@
 # Price Watch Home Assistant App
 
+## HTML e-mail v1.8
+
+V konfiguraci aplikace zapněte **HTML denní přehled** (`daily_digest_html: true`),
+uložte a restartujte Price Watch. Volba vyžaduje entitu integrace SMTP podporující
+akci `smtp.send_message` s polem `html`. Pro jiné služby ponechte výchozí hodnotu
+`false`. Nastavení se týká jen denního přehledu. Čas a adresáty řídí stávající
+konfigurace. Při změně služby vždy ověřte, že nová entita patří k SMTP.
+
+V jedné zprávě je úplná textová verze a HTML výběr nejvýše 15 karet. Přednost
+mají dosažené cíle, ostatní hlídané položky a nové slevy. Uvnitř skupin se
+zachovává řazení podle výhodnosti. Při dlouhých odkazech se může vejít méně
+karet. Celkový počet odpovídá původnímu výběru. Fotografie načítá e-mailový
+klient přes HTTPS a může je blokovat. Název, cena, hodnocení a odkazy zůstanou
+čitelné. Barevné štítky hodnotí dostupnou historii, procentní sleva vychází
+z referenční ceny. Neověřená cena se neoznačí jako dosažený cíl.
+
+Odkazy na dashboard používají My Home Assistant a identifikátor instalace
+`01ee3f4f_price_watch` z repozitáře Price Watch. Při prvním otevření může být
+potřeba vybrat adresu Home Assistantu a přihlásit se. Odkaz neobsahuje token
+a neumožňuje vzdálený přístup bez připojení k vlastní instanci.
+
 ## Dashboard v1.7
 
 V režimu katalogu otevřete Nastavení → Aplikace → Price Watch → Otevřít webové

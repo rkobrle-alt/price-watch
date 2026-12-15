@@ -1,5 +1,8 @@
 # Price Watch
 
+Version 1.8 supports a photo-rich HTML daily digest for SMTP notify entities.
+Enable daily_digest_html and restart to apply. See DOCS.md for requirements.
+
 Open the v1.7 web UI in catalog mode for photos, price charts, search and
 live favorites, targets and hiding. Dashboard edits apply to the next daily
 email without restarting. See DOCS.md for shared preference behavior.

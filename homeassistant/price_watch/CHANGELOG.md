@@ -1,3 +1,12 @@
+# 1.8.0
+
+- Add optional SMTP HTML daily email with photos, readable color ratings,
+  reference discounts, price history and dashboard links.
+- Prioritize target hits, watches and new offers within a bounded 15-card
+  preview. Include the complete plain-text digest in the same SMTP action.
+- Retain existing text delivery by default, operational notifications, daily
+  reservations and SQLite schema 9.
+
 # 1.7.0
 
 - Add a Czech responsive Ingress dashboard for catalog mode with product photos,
