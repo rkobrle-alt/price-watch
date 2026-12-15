@@ -581,3 +581,7 @@ ADR-0041 / STORY-045 adds Supervisor Ingress, live preferences and price charts.
 
 ADR-0042 / STORY-046 adds an optional SMTP alternative with photos, ratings
 and links to the managed dashboard.
+
+## v1.9.0 — Smart alerts
+
+ADR-0043 / STORY-047 adds immediate target and exceptional price alerts.

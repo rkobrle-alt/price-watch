@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from core.domain import Currency, Money, ProductId
 from core.pricing import PriceHistoryEngine
-from core.state import LatestSnapshotReader, StateSnapshot
+from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
 from infrastructure.persistence.sqlite import SqliteStateStore
 from infrastructure.providers.lidl import LidlWatchPreferenceSource
@@ -33,6 +33,19 @@ class Dashboard:
 
     def _read(self) -> dict:
         return json.loads(self.file.read_text("utf8")) if self.file.exists() else {}
+
+    def target_ids(self) -> set[str]:
+        """Return active target link identities for bounded priority refresh."""
+        with self.lock:
+            if not self.base.seed_references() and not self.file.exists():
+                return set()
+        try:
+            snapshots = self.reader.latest_snapshots()
+            ids = {r.product_id for r in self.resolve(snapshots).product_rules if r.target_price and not r.hidden}
+        except (OSError, ValueError, TypeError, StateStoreError):
+            return set()
+        return {s.product.url.split("?")[0].split("#")[0].rsplit("/", 1)[-1]
+                for s in snapshots if s.product.id in ids}
 
     def resolve(self, snapshots: tuple[StateSnapshot, ...]) -> DigestWatchPreferences:
         """Merge field overrides with v1.6 options for this exact observation set."""

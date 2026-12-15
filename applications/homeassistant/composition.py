@@ -16,6 +16,8 @@ from applications.daily_digest import DailyDigestConfig, DailyDigestWorkflow
 from applications.homeassistant.digest import compose_daily_digest
 from applications.homeassistant.watch_options import _PersonalWatchOptions
 from infrastructure.dashboard import Dashboard
+from infrastructure.smart_alerts import SmartAlerts
+from infrastructure.notifications.homeassistant import HomeAssistantDailyDiscountDigestChannel
 from applications.homeassistant.digest_refresh import _LidlDigestRefresher
 from applications.homeassistant.configuration import HomeAssistantConfig
 from applications.operational_monitoring import (
@@ -195,8 +197,10 @@ class _LidlCatalogBatchSynchronizer:
         notification_reservation_store: NotificationReservationStore,
         price_drop_reservation_policy: PriceDropReservationPolicy,
         page_tracker: ProductPageTracker | None = None,
+        smart_alerts: SmartAlerts | None = None,
     ) -> None:
         self._page_tracker = page_tracker
+        self._smart_alerts = smart_alerts
         self._http_client = http_client
         self._clock = clock
         self._state_store = state_store
@@ -237,6 +241,8 @@ class _LidlCatalogBatchSynchronizer:
         if self._page_tracker is not None:
             products = tuple(product for fetched in result.fetch_results for product in fetched.products)
             self._page_tracker.record(provider.id, products, result.provider_errors, timestamp)
+        if self._smart_alerts is not None and result.snapshots:
+            self._smart_alerts.process(result.snapshots, self._clock())
         return result
 
 
@@ -291,6 +297,8 @@ def _compose_homeassistant(
             notification_id_factory,
             personal_watch=config.personal_watch,
             daily_digest_html=config.daily_digest_html,
+            smart_alerts_enabled=config.smart_alerts_enabled,
+            exceptional_discount_percent=config.exceptional_discount_percent,
         )
     application = cast(ApplicationConfig, config.application)
     provider = LidlParksideProvider(
@@ -342,6 +350,8 @@ def _compose_catalog(
     notification_id_factory: Callable[[], UUID],
     personal_watch: _PersonalWatchOptions | None = None,
     daily_digest_html: bool = False,
+    smart_alerts_enabled: bool = False,
+    exceptional_discount_percent: int = 40,
 ) -> _HomeAssistantComposition:
     text_client = UrllibTextHttpClient(
         timeout_seconds=catalog_config.timeout_seconds,
@@ -359,6 +369,15 @@ def _compose_catalog(
     snapshot_reader = PageAwareSnapshotReader(state_store, page_store)
     dashboard = Dashboard(catalog_config.database_file, snapshot_reader,
                           watch_source or _PersonalWatchOptions().source())
+    alerts = None
+    if smart_alerts_enabled:
+        alerts = SmartAlerts(
+            catalog_config.database_file, dashboard,
+            HomeAssistantDailyDiscountDigestChannel(
+                homeassistant_client, notify_entity, notification_title, html_enabled=daily_digest_html,
+            ),
+            Percentage(Decimal(exceptional_discount_percent)),
+        )
     reservation_store = SqliteNotificationReservationStore(
         catalog_config.database_file
     )
@@ -375,6 +394,7 @@ def _compose_catalog(
         reservation_store,
         PriceDropReservationPolicy(),
         ProductPageTracker(page_store),
+        smart_alerts=alerts,
     )
     catalog_workflow = CatalogMonitoringWorkflow(
         catalog,
@@ -385,6 +405,7 @@ def _compose_catalog(
         catalog_config.batch_size,
         missing_page_store=page_store,
         seed_references=() if watch_source is None else watch_source.seed_references(),
+        priority_ids=dashboard.target_ids if alerts is not None else None,
     )
     return _HomeAssistantComposition(
         workflow=None,

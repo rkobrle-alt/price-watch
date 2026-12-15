@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 1.9 adds [smart alerts](homeassistant/price_watch/DOCS.md#chytrá-upozornění-v19)
+for target prices and exceptional discounts verified against price history.
+
 Version 1.8 adds optional [HTML daily email](homeassistant/price_watch/DOCS.md#html-e-mail-v18)
 for Home Assistant SMTP entities, with a complete text alternative.
 

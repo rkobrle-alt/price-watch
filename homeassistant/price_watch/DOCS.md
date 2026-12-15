@@ -1,5 +1,27 @@
 # Price Watch Home Assistant App
 
+## Chytrá upozornění v1.9
+
+V režimu katalogu zapněte `smart_alerts_enabled`, uložte nastavení a restartujte
+Price Watch. Výchozí stav je vypnuto. Upozornění používají stejný cíl a volbu
+`daily_digest_html` jako denní přehled. Přehled dál chodí podle plánu.
+
+- Cílovou cenu nastavte v detailu produktu na dashboardu. Jakmile kontrola
+  zjistí dostupnou nabídku za tuto cenu nebo levněji ve stejné měně, odešle
+  aplikace zprávu. Platí to i pro nově nastavený, už splněný cíl.
+- Mimořádná sleva vyžaduje pokles ceny proti minulé kontrole, slevu alespoň
+  40 % proti původní ceně a hodnocení „Výborná“ podle historie. Hranici lze
+  změnit pomocí `exceptional_discount_percent` (1 až 100). Skryté nabídky
+  upozornění neposílají. U běžných nabídek platí i filtr kategorií.
+- Zpráva odchází po úspěšné kontrole dávky. V dávce 25 položek má až pět
+  produktů s cílem přednost. Interval kontroly katalogu proto nezaručuje
+  kontrolu každého produktu v každém cyklu.
+- Když nastanou obě podmínky současně, přijde jedna zpráva. Stejný cíl se
+  znovu aktivuje po zdražení nad limit a sleva po poklesu slevy pod hranici.
+  Stav v `/data/smart-alerts.json` přežije restart. Po jasném odmítnutí
+  se odeslání zopakuje při další vyhovující kontrole. Při nejistém výsledku
+  se automaticky neopakuje, aby nevznikaly duplicity.
+
 ## HTML e-mail v1.8
 
 V konfiguraci aplikace zapněte **HTML denní přehled** (`daily_digest_html: true`),

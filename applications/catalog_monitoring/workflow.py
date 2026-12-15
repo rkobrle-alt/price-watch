@@ -1,6 +1,7 @@
 """Bounded Application orchestration for catalog discovery and refresh."""
 
 from datetime import datetime
+from collections.abc import Callable
 from typing import cast
 
 from applications.catalog_monitoring.batch import CatalogBatchSynchronizer
@@ -31,6 +32,7 @@ class CatalogMonitoringWorkflow:
         *,
         missing_page_store: MissingProductPageStore | None = None,
         seed_references: tuple[ProductReference, ...] = (),
+        priority_ids: Callable[[], set[str]] | None = None,
     ) -> None:
         """Validate and retain injected catalog monitoring dependencies."""
         _validate_dependency(catalog, ("discover",), "catalog")
@@ -70,6 +72,7 @@ class CatalogMonitoringWorkflow:
         if any(r.provider_id != provider_id for r in seed_references) or len({r.external_id for r in seed_references}) != len(seed_references):
             raise ValueError("seed references must have unique identities for this provider")
         self._seed_references = seed_references
+        self._priority_ids = priority_ids
 
     def run(
         self,
@@ -124,7 +127,12 @@ class CatalogMonitoringWorkflow:
             selection_limit,
         )
         _validate_reference_result(refresh_references, "refresh store")
-        refresh_references = tuple(r for r in refresh_references if r.url not in blocked)[:self._batch_size]
+        available = tuple(r for r in refresh_references if r.url not in blocked)
+        if self._priority_ids is not None and self._batch_size > 1:
+            ids = self._priority_ids()
+            first = tuple(r for r in available if r.external_id in ids)[:max(1, self._batch_size // 5)]
+            available = first + tuple(r for r in available if r not in first)
+        refresh_references = available[:self._batch_size]
         synchronization: SynchronizationResult | None = None
         if refresh_references:
             synchronization = self._batch_synchronizer.synchronize(

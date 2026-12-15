@@ -27,6 +27,8 @@ _ALLOWED_KEYS = frozenset(
     {
         *_PERSONAL_WATCH_KEYS,
         "daily_digest_html",
+        "smart_alerts_enabled",
+        "exceptional_discount_percent",
         "product_urls",
         "notify_entity",
         "interval_seconds",
@@ -83,11 +85,19 @@ class HomeAssistantConfig:
     migration_import: HomeAssistantMigrationImport | None = None
     personal_watch: _PersonalWatchOptions | None = None
     daily_digest_html: bool = False
+    smart_alerts_enabled: bool = False
+    exceptional_discount_percent: int = 40
 
     def __post_init__(self) -> None:
         """Validate mode selection and Home Assistant-specific invariants."""
         if not isinstance(self.daily_digest_html, bool):
             raise TypeError("daily_digest_html must be a boolean")
+        if not isinstance(self.smart_alerts_enabled, bool):
+            raise TypeError("smart_alerts_enabled must be a boolean")
+        if self.smart_alerts_enabled and self.catalog is None:
+            raise ValueError("smart alerts require catalog monitoring")
+        if _positive_integer(self.exceptional_discount_percent, "exceptional_discount_percent") > 100:
+            raise ValueError("exceptional_discount_percent cannot exceed 100")
         if self.personal_watch is not None:
             if not isinstance(self.personal_watch, _PersonalWatchOptions):
                 raise TypeError("personal_watch must be validated options or None")
@@ -191,6 +201,8 @@ def parse_homeassistant_options(
             daily_digest=daily_digest,
             personal_watch=_parse_personal_watch(document),
             daily_digest_html=cast(bool, document.get("daily_digest_html", False)),
+            smart_alerts_enabled=cast(bool, document.get("smart_alerts_enabled", False)),
+            exceptional_discount_percent=cast(int, document.get("exceptional_discount_percent", 40)),
             individual_notifications_enabled=cast(
                 bool,
                 document.get("individual_notifications_enabled", True),

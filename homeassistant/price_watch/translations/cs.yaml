@@ -1,4 +1,10 @@
 configuration:
+  smart_alerts_enabled:
+    name: Chytrá upozornění
+    description: Po úspěšné kontrole upozornit na dosažený cíl nebo novou mimořádnou slevu. Respektuje skrytí produktů.
+  exceptional_discount_percent:
+    name: Hranice mimořádné slevy (%)
+    description: Vyžaduje také pokles ceny a výborné hodnocení podle historie. Na cílové ceny se nevztahuje.
   daily_digest_html:
     name: HTML denní přehled
     description: Fotografie, barevné hodnocení a odkazy na dashboard. Vyžaduje entitu SMTP a aplikaci z oficiálního repozitáře Price Watch.

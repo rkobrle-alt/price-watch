@@ -95,7 +95,7 @@ def _card(product: Product, evidence: PriceHistoryAssessment | None,
     {shop}</td></tr></table></td></tr>"""
 
 
-def _render_html(digest: DailyDiscountDigest) -> str:
+def _render_html(digest: DailyDiscountDigest, heading: str = "") -> str:
     policy = DigestWatchPolicy(digest.watch_preferences or DigestWatchPreferences())
     by_id = {a.product_id: a for a in digest.price_assessments}
     new = set(digest.new_product_ids)
@@ -130,6 +130,8 @@ def _render_html(digest: DailyDiscountDigest) -> str:
     count = f"Zobrazeno {len(cards)} z {total} nabídek · Nově ve slevě {len(new)}"
     if not total:
         count = "Dnes žádné dostupné nabídky neodpovídají výběru."
+    if heading:
+        count = f"Zobrazeno {len(cards)} z {total} nabídek · Právě zjištěno"
     return f"""<!doctype html><html lang="cs"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>Price Watch</title></head>
     <body style="margin:0;background:#f1f5f1;color:#173b33;font:15px/1.45 Arial,sans-serif">
@@ -137,7 +139,7 @@ def _render_html(digest: DailyDiscountDigest) -> str:
     <table {_TABLE} align="center" style="max-width:640px;text-align:left">
     <tr><td bgcolor="#123d34" style="padding:24px;border-radius:18px;color:#fff">
     <div style="color:#c1f57b;font-size:13px;font-weight:bold;letter-spacing:1px">PRICE WATCH &nbsp; / &nbsp; {digest.calendar_date:%d. %m. %Y}</div>
-    <h1 style="font-size:27px;line-height:1.2;margin:14px 0 8px">Denní výběr Parkside</h1>
+    <h1 style="font-size:27px;line-height:1.2;margin:14px 0 8px">{escape(heading) or 'Denní výběr Parkside'}</h1>
     <div>{count}</div>
     <a href="{_DASHBOARD}" style="display:inline-block;margin-top:18px;background:#c1f57b;color:#153e33;text-decoration:none;font-weight:bold;padding:12px 17px;border-radius:10px">Otevřít dashboard →</a></td></tr>
     <tr><td height="14"></td></tr>{promotion}<tr><td height="12"></td></tr>

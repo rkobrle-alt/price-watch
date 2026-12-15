@@ -1,5 +1,9 @@
 # Price Watch
 
+Enable smart_alerts_enabled in catalog mode for immediate alerts when a
+refresh detects a target hit or a history-backed exceptional discount.
+The default discount threshold is 40%. See DOCS.md for delivery rules.
+
 Version 1.8 supports a photo-rich HTML daily digest for SMTP notify entities.
 Enable daily_digest_html and restart to apply. See DOCS.md for requirements.
 

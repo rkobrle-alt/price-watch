@@ -1,3 +1,9 @@
+# 1.9.0
+
+- Add optional target and exceptional discount alerts in text and HTML.
+- Prioritize target checks and suppress duplicate alerts across restarts.
+- Keep daily delivery independent and preserve existing settings by default.
+
 # 1.8.0
 
 - Add optional SMTP HTML daily email with photos, readable color ratings,

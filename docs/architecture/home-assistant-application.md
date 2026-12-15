@@ -203,3 +203,7 @@ continues to supply inherited defaults and category rules.
 
 ADR-0042 allows the daily adapter to use smtp.send_message with one multipart
 payload when explicitly enabled. The existing text channel remains the default.
+
+ADR-0043 runs smart alerts after successful catalog and digest batches.
+Core evaluates events, Infrastructure persists separate claims and uses the
+existing HA delivery service. No independent scheduler or schema change.

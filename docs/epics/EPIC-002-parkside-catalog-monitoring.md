@@ -187,3 +187,7 @@ daily decreases and live edits to daily watch preferences.
 
 ADR-0042 / STORY-046 preserves a single daily dispatch with an optional rich
 SMTP presentation and a complete plain-text alternative.
+
+## v1.9.0 — Smart alerts
+
+ADR-0043 / STORY-047 adds priority target checks and deduplicated price events.

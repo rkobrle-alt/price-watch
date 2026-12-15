@@ -45,11 +45,19 @@ class HomeAssistantDailyDiscountDigestChannel:
 
     def send(self, digest: DailyDiscountDigest) -> None:
         """Dispatch exactly one HA action with the selected presentation."""
+        self._dispatch(digest, "")
+
+    def send_alert(self, digest: DailyDiscountDigest, heading: str) -> None:
+        """Deliver a price event without touching calendar reservations."""
+        self._dispatch(digest, heading)
+
+    def _dispatch(self, digest: DailyDiscountDigest, heading: str) -> None:
         if not isinstance(digest, DailyDiscountDigest):
             raise TypeError("digest must be a DailyDiscountDigest")
-        data = {"entity_id": self._entity_id, "title": self._title, "message": digest.message}
+        title = f"{self._title} · {heading}" if heading else self._title
+        data = {"entity_id": self._entity_id, "title": title, "message": digest.message}
         if self._html_enabled:
-            data["html"] = _render_html(digest)
+            data["html"] = _render_html(digest, heading)
             data["message"] = f"Dashboard Price Watch · {_DASHBOARD}\n\n{digest.message}"
         try:
             self._client.call_service("smtp" if self._html_enabled else "notify", "send_message", data)
