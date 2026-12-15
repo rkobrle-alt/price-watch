@@ -1,3 +1,9 @@
+# 2.0.0
+
+- Rank verified discounts by savings, historical lows and frequency.
+- Show 0–100 scores and explanations on the redesigned dashboard and in HTML mail.
+- Preserve personal preferences, existing notification rules and stored history.
+
 # 1.9.0
 
 - Add optional target and exceptional discount alerts in text and HTML.

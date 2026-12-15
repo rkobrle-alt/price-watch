@@ -11,11 +11,12 @@ from threading import RLock
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from core.advice import recommend
 from core.domain import Currency, Money, ProductId
 from core.pricing import PriceHistoryEngine
 from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
-from infrastructure.persistence.sqlite import SqliteStateStore
+from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource, SqliteStateStore
 from infrastructure.providers.lidl import LidlWatchPreferenceSource
 
 
@@ -30,6 +31,8 @@ class Dashboard:
         self.file = path.with_name("dashboard-watch.json")
         self.lock = RLock()
         self.zone = ZoneInfo("Europe/Prague")
+        self._scores = {}
+        self._score_lock = RLock()
 
     def _read(self) -> dict:
         return json.loads(self.file.read_text("utf8")) if self.file.exists() else {}
@@ -110,11 +113,26 @@ class Dashboard:
                     prices[key, price["currency"]] = Decimal(price["amount"])
         return prices
 
+    def _advice(self, snapshots, now):
+        # Reuse only results for unchanged fresh samples on the same local day.
+        day = now.astimezone(self.zone).date()
+        fresh = {(s.product.id, s.timestamp, day): s for s in snapshots
+                 if s.product.availability and timedelta(0) <= now - s.timestamp <= timedelta(hours=1)}
+        with self._score_lock:
+            missing = tuple(s for key, s in fresh.items() if key not in self._scores)
+            if missing:
+                source = SqlitePriceHistoryAssessmentSource(self.path, self.zone)
+                for a in source.assess(missing, now):
+                    self._scores[a.product_id, a.observed_at, day] = recommend(a)
+            self._scores = {key: self._scores[key] for key in fresh}
+            return {key[0]: value for key, value in self._scores.items()}
+
     def catalog(self, now: datetime) -> dict:
         """Project latest offers and same-currency net decreases in the last day."""
         snapshots = self.reader.latest_snapshots()
         policy = DigestWatchPolicy(self.resolve(snapshots))
         opening = self._opening(now)
+        advice = self._advice(snapshots, now)
         items = []
         for s in snapshots:
             p = s.product
@@ -123,7 +141,9 @@ class Dashboard:
             rule = policy.preference(p)
             target = rule and rule.target_price
             start = opening.get((key, currency), price)
+            tip = advice.get(p.id) or recommend(None)
             items.append(dict(
+                score=tip.score, action=tip.action, reason=tip.reason,
                 id=key, name=p.name, url=p.url, image=p.image_url, price=str(price),
                 currency=currency, available=p.availability, discount=str(p.discount_percent.value),
                 reference=str(p.original_price.amount) if p.original_price else None,

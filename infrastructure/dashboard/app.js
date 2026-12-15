@@ -25,7 +25,7 @@ const names = {
     ostatni: "Ostatní",
 };
 const views = {
-    top: "TOP 10",
+    top: "TOP 10 dne",
     all: "Katalog",
     drops: "Poklesy za 24 h",
     favorite: "Oblíbené",
@@ -77,7 +77,7 @@ function visible(p, key) {
     if (p.hidden) return key === "hidden";
     return {
         all: true,
-        top: p.available && +p.discount > 0,
+        top: p.available && +p.discount > 0 && p.score >= 50,
         drops: +p.drop > 0,
         favorite: p.favorite,
         target: p.target !== null,
@@ -95,6 +95,16 @@ function matches(p) {
     );
 }
 function render() {
+    const catalog = items.filter(p => !p.hidden && p.available);
+    $("stats").replaceChildren(...[
+        ["Ve slevě", catalog.filter(p => +p.discount > 0).length],
+        ["Koupit nyní", catalog.filter(p => p.score >= 90).length],
+        ["Splněné cíle", catalog.filter(p => p.status === "reached").length],
+    ].map(([label, count]) => {
+        const stat = el("div");
+        stat.append(el("strong", count), el("span", label));
+        return stat;
+    }));
     const list = items.filter(matches);
     $("tabs").replaceChildren(
         ...Object.entries(views).map(([k, title]) => {
@@ -114,12 +124,14 @@ function render() {
         view === "drops"
             ? "drop"
             : view === "top"
-              ? "discount"
+              ? "score"
               : $("sort").value;
     rows.sort(
         (a, b) =>
             ({
                 price: +a.price - +b.price,
+                score: (b.score ?? -1) - (a.score ?? -1) ||
+                    Date.parse(b.observed) - Date.parse(a.observed) || a.id.localeCompare(b.id),
                 discount: b.discount - a.discount,
                 drop: b.drop - a.drop,
                 observed: Date.parse(b.observed) - Date.parse(a.observed),
@@ -130,7 +142,7 @@ function render() {
     $("summary").textContent = views[view] + " · " + rows.length;
     $("note").textContent =
         {
-            top: "Dostupné produkty podle slevy vůči referenční ceně.",
+            top: "Nejlepší dostupné slevy od 50 bodů podle cenové historie. Při shodě rozhoduje novější kontrola.",
             drops: "Rozdíl mezi první a poslední dostupnou cenou během posledních 24 hodin.",
             hit: "Ceny ověřené v poslední hodině k okamžiku načtení.",
             hidden: "Skryté produkty se nezobrazí v denním přehledu.",
@@ -145,7 +157,24 @@ function render() {
         );
     $("more").hidden = rows.length <= limit;
 }
-function card(p) {
+function recommendation(p) {
+    const score = p.score;
+    const box = el("div", "", "advice");
+    const heading = el("div", "", "verdict");
+    heading.append(el("strong", p.action));
+    if (score != null) {
+        box.classList.add(score >= 90 ? "buy" : score >= 75 ? "good" : score >= 50 ? "fair" : "wait");
+        heading.append(el("b", score + "/100"));
+        const bar = el("progress");
+        bar.max = 100;
+        bar.value = score;
+        bar.setAttribute("aria-label", "Skóre výhodnosti");
+        box.append(heading, bar);
+    } else box.append(heading);
+    box.append(el("div", p.reason, "reason"));
+    return box;
+}
+function card(p, index) {
     const a = el("article"),
         img = el("img", "", "photo"),
         fallback = el("div", "PARKSIDE", "photo");
@@ -160,7 +189,8 @@ function card(p) {
         a.append(
             el(
                 "span",
-                "−" + Number(p.discount).toLocaleString("cs-CZ") + " %",
+                (view === "top" ? "#" + (index + 1) + "  ·  " : "") +
+                "−" + Number(p.discount).toLocaleString("cs-CZ", {maximumFractionDigits:1}) + " %",
                 "badge",
             ),
         );
@@ -183,7 +213,7 @@ function card(p) {
     const price = el("div", money(p.price, p.currency), "price");
     if (+p.reference > +p.price)
         price.append(el("del", money(p.reference, p.currency)));
-    a.append(price);
+    a.append(price, recommendation(p));
     if (+p.drop > 0)
         a.append(
             el("div", "↓ " + money(p.drop, p.currency) + " za 24 h", "tag"),
@@ -263,6 +293,7 @@ async function detail(p) {
     $("info").replaceChildren(
         el("h2", p.name),
         el("div", money(p.price, p.currency), "price"),
+        recommendation(p),
     );
     if (/^https:\/\/(www\.)?lidl\.cz\//i.test(p.url)) {
         const link = el("a", "Otevřít na Lidl.cz ↗");
@@ -386,7 +417,7 @@ for (const id of filters)
         render();
     };
 $("clear").onclick = () => {
-    for (const id of filters) $(id).value = id === "sort" ? "discount" : "";
+    for (const id of filters) $(id).value = id === "sort" ? "score" : "";
     limit = 24;
     render();
 };
@@ -395,4 +426,14 @@ $("more").onclick = () => {
     render();
 };
 $("refresh").onclick = refresh;
+$("toggle").onclick = () => {
+    const expanded = $("toggle").parentElement.classList.toggle("expanded");
+    $("toggle").setAttribute("aria-expanded", String(expanded));
+};
+function theme(dark) {
+    document.documentElement.classList.toggle("dark", dark);
+    $("theme").setAttribute("aria-pressed", String(dark));
+}
+theme(matchMedia("(prefers-color-scheme: dark)").matches);
+$("theme").onclick = () => theme(!document.documentElement.classList.contains("dark"));
 refresh();

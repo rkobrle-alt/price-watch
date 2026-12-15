@@ -4,6 +4,7 @@ from html import escape
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+from core.advice import recommend
 from core.domain import Money, Product
 from core.notifications import DailyDiscountDigest
 from core.pricing import PriceHistoryAssessment, PriceValueRating as Rating
@@ -73,6 +74,9 @@ def _card(product: Product, evidence: PriceHistoryAssessment | None,
     if product.original_price and product.discount_percent.value > 0:
         percent = f"{product.discount_percent.value:.1f}".removesuffix(".0").replace(".", ",")
         reference = f' <span style="font-size:14px;color:#58695f"><s>{_money(product.original_price)}</s> &nbsp;−{percent} %</span>'
+    tip = recommend(evidence)
+    points = "" if tip.score is None else f"{tip.score}/100 · "
+    accent = "#176044" if (tip.score or 0) >= 75 else "#43516e"
     detail = []
     if evidence:
         if evidence.usual_price:
@@ -92,6 +96,8 @@ def _card(product: Product, evidence: PriceHistoryAssessment | None,
     <div style="font-size:17px;font-weight:bold;line-height:1.3;margin:7px 0">{name}</div>
     <div style="font-size:23px;font-weight:bold;color:#153e33">{_money(product.current_price)}{reference}</div>
     <div style="font-size:13px;line-height:1.55;color:#52675f;margin:6px 0 10px">{' · '.join(detail)}</div>
+    <div style="background:#f0f5f3;border-left:4px solid {accent};padding:10px;margin-bottom:12px;font-size:13px">
+    <b style="color:{accent};font-size:15px">{points}{tip.action}</b><br>{tip.reason}</div>
     {shop}</td></tr></table></td></tr>"""
 
 
@@ -108,7 +114,9 @@ def _render_html(digest: DailyDiscountDigest, heading: str = "") -> str:
             return 1
         return 2 if p.id in new else 3
 
-    ordered = sorted(digest.products, key=priority)
+    ordered = sorted(digest.products, key=lambda p: (
+        priority(p), -(recommend(by_id.get(p.id)).score or 0),
+    ))
     cards = []
     size = 0
     for p in ordered[:15]:
@@ -139,7 +147,8 @@ def _render_html(digest: DailyDiscountDigest, heading: str = "") -> str:
     <table {_TABLE} align="center" style="max-width:640px;text-align:left">
     <tr><td bgcolor="#123d34" style="padding:24px;border-radius:18px;color:#fff">
     <div style="color:#c1f57b;font-size:13px;font-weight:bold;letter-spacing:1px">PRICE WATCH &nbsp; / &nbsp; {digest.calendar_date:%d. %m. %Y}</div>
-    <h1 style="font-size:27px;line-height:1.2;margin:14px 0 8px">{escape(heading) or 'Denní výběr Parkside'}</h1>
+    <h1 style="font-size:27px;line-height:1.2;margin:14px 0 8px">{escape(heading) or 'Parkside · Co se dnes vyplatí'}</h1>
+    <p style="font-size:14px;color:#dcf1de">Skóre ze 100 bodů zohledňuje úsporu oproti obvyklé ceně, minimum a četnost nízkých cen.</p>
     <div>{count}</div>
     <a href="{_DASHBOARD}" style="display:inline-block;margin-top:18px;background:#c1f57b;color:#153e33;text-decoration:none;font-weight:bold;padding:12px 17px;border-radius:10px">Otevřít dashboard →</a></td></tr>
     <tr><td height="14"></td></tr>{promotion}<tr><td height="12"></td></tr>

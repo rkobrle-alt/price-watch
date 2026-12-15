@@ -1,5 +1,8 @@
 # Price Watch
 
+Version 2.0 adds a responsive dashboard with explained scores, a daily
+top ten and matching recommendations in HTML mail. See DOCS.md.
+
 Enable smart_alerts_enabled in catalog mode for immediate alerts when a
 refresh detects a target hit or a history-backed exceptional discount.
 The default discount threshold is 40%. See DOCS.md for delivery rules.

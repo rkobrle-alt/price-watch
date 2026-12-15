@@ -26,14 +26,17 @@
                         /></svg
                     >Price Watch
                 </div>
-                <button id="refresh">↻ Obnovit</button>
+                <div class="line"><button id="theme" aria-label="Tmavý režim" aria-pressed="false">◐</button>
+                <button id="refresh">↻ Obnovit</button></div>
             </header>
             <section class="hero">
-                <small>PARKSIDE &nbsp; / &nbsp; LIDL ČESKO</small>
-                <h1>Přehled nabídek</h1>
+                <div><small>PARKSIDE &nbsp; / &nbsp; LIDL ČESKO</small>
+                <h1>Co se dnes vyplatí</h1>
                 <div id="stamp">Načítám katalog…</div>
-                <nav id="tabs" aria-label="Výběr nabídek"></nav>
+                </div>
+                <div id="stats" aria-label="Přehled katalogu"></div>
             </section>
+            <nav id="tabs" aria-label="Výběr nabídek"></nav>
             <section class="filters">
                 <input
                     id="query"
@@ -41,6 +44,7 @@
                     placeholder="Hledat nářadí, model…"
                     aria-label="Hledat"
                 />
+                <button id="toggle" aria-expanded="false">Filtry</button>
                 <select id="cat" aria-label="Kategorie">
                     <option value="">Všechny kategorie</option>
                 </select>
@@ -69,6 +73,7 @@
             <div class="line">
                 <strong id="summary"></strong
                 ><select id="sort" aria-label="Řazení">
+                    <option value="score">Nejvyšší skóre</option>
                     <option value="discount">Nejvyšší sleva</option>
                     <option value="price">Nejnižší cena</option>
                     <option value="observed">Poslední kontrola</option>
@@ -76,6 +81,10 @@
                 </select>
             </div>
             <p id="note"></p>
+            <details><summary>Jak se počítá skóre?</summary>
+                <p>Za obvyklou cenu je 40 bodů. Za každé procento pod mediánem přičítáme dva body (nejvýše 40), za každé procento nad ním dva odečítáme. Při úspoře přidáváme 10 bodů za dosažení minima a až 10 podle toho, jak vzácná je takto nízká cena.</p>
+                <p>Porovnáváme denní závěrečné ceny v posledních 90 dnech. Potřebujeme sedm předchozích dní s cenou a dostupnou nabídku ověřenou v poslední hodině. Skóre hodnotí cenu, nikoli kvalitu výrobku.</p>
+            </details>
             <div id="alert" role="status"></div>
             <section id="cards"></section>
             <button id="more" hidden>Načíst další</button>

@@ -74,6 +74,7 @@ class PriceHistoryEngine:
             None if minimum_30 is None else Money(minimum_30, current.product.currency),
             None if minimum_90 is None else Money(minimum_90, current.product.currency),
             usual, saving, last_drop, rating,
+            sum(amount <= current_amount for amount in prior),
         )
 
 

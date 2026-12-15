@@ -39,6 +39,7 @@ class PriceHistoryAssessment:
     saving_vs_usual_percent: Decimal | None
     last_price_drop_on: date | None
     rating: PriceValueRating
+    days_at_or_below: int | None = None
 
     def __post_init__(self) -> None:
         """Validate identities, units, sample counts and evidence types."""
@@ -50,6 +51,9 @@ class PriceHistoryAssessment:
             raise TypeError("rating must be a PriceValueRating")
         _validate_timestamp(self.observed_at)
         _validate_timestamp(self.assessed_at)
+        count = self.days_at_or_below
+        if count is not None and (type(count) is not int or not 0 <= count <= self.prior_days):
+            raise ValueError("invalid frequency count")
         if self.first_observed_at is not None:
             _validate_timestamp(self.first_observed_at)
             if self.first_observed_at.astimezone(UTC) > self.assessed_at.astimezone(UTC):

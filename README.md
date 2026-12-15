@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.0 ranks fresh deals by observed savings, rarity and price lows.
+See the [buying advice guide](homeassistant/price_watch/DOCS.md).
+
 Version 1.9 adds [smart alerts](homeassistant/price_watch/DOCS.md#chytrá-upozornění-v19)
 for target prices and exceptional discounts verified against price history.
 

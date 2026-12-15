@@ -207,3 +207,6 @@ payload when explicitly enabled. The existing text channel remains the default.
 ADR-0043 runs smart alerts after successful catalog and digest batches.
 Core evaluates events, Infrastructure persists separate claims and uses the
 existing HA delivery service. No independent scheduler or schema change.
+
+ADR-0044 shares deterministic Core advice between Ingress and SMTP.
+Only fresh observations need indexed history reads for catalog scoring.

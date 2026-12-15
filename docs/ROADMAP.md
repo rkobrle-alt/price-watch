@@ -585,3 +585,7 @@ and links to the managed dashboard.
 ## v1.9.0 — Smart alerts
 
 ADR-0043 / STORY-047 adds immediate target and exceptional price alerts.
+
+## v2.0.0 — Buying advice
+
+ADR-0044 / STORY-048 adds a ranked dashboard and explained email scores.

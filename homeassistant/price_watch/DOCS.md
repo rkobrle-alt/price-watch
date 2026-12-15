@@ -1,5 +1,33 @@
 # Price Watch Home Assistant App
 
+## Price Watch 2.0 – Co se dnes vyplatí
+
+Dashboard nabízí světlý a tmavý režim, souhrn slev a dosažených cílů,
+řazení podle skóre a TOP 10 dne. Denní HTML e-mail i chytrá upozornění
+ukazují stejné doporučení a jeho důvod. Nastavení, historii i osobní
+volby zachováváme bez migrace.
+
+| Body | Doporučení |
+| --- | --- |
+| 90–100 | Koupit nyní |
+| 75–89 | Velmi výhodná nabídka |
+| 50–74 | Dobrá cena |
+| 25–49 | Doporučuji počkat |
+| 0–24 | Nevýhodná nabídka |
+
+Skóre porovnává cenu s mediánem posledních dostupných cen jednotlivých
+předchozích dní v okně 90 dní. Za běžnou cenu je 40 bodů. Za procento
+úspory přičteme dva body (nejvýše 40), za procento navíc dva odečteme.
+Při úspoře přidáme 10 za dosažení pozorovaného minima a až 10 podle
+podílu předchozích dní s vyšší cenou. Zaokrouhlujeme na celé body.
+Skóre hodnotí cenu, nikoli kvalitu výrobku nebo budoucí vývoj.
+
+TOP 10 dne zobrazí až deset dostupných, neskrytých zlevněných položek
+od 50 bodů. Rozhoduje skóre, při shodě poslední kontrola. Skóre vyžaduje
+alespoň sedm předchozích dní s cenou, kladný medián a ověření dostupnosti
+a ceny v poslední hodině při načtení. Ostatní položky najdete v katalogu.
+V HTML přehledu mají nadále přednost splněné cíle a sledované produkty.
+
 ## Chytrá upozornění v1.9
 
 V režimu katalogu zapněte `smart_alerts_enabled`, uložte nastavení a restartujte
@@ -50,8 +78,8 @@ rozhraní. V detailu aplikace můžete zapnout zobrazení v postranním panelu.
 Přístup zajišťuje Home Assistant Ingress. Aplikace nezveřejňuje síťový port.
 V režimu pevných URL běží původní sledování bez webového katalogu.
 
-TOP 10 vybírá dostupné produkty s největší procentní slevou proti referenční
-ceně. Pokles za 24 hodin porovnává první a poslední dostupnou cenu ve stejné
+Od verze 2.0 vybírá TOP 10 produkty podle skóre výhodnosti.
+Pokles za 24 hodin porovnává první a poslední dostupnou cenu ve stejné
 měně v posledních 24 hodinách. Čas posledního pozorování je na kartě.
 Tlačítko Obnovit načte uložené údaje bez nového stahování z obchodu.
 Filtry platí pro aktuální zobrazení. Graf ukazuje poslední dostupnou cenu
