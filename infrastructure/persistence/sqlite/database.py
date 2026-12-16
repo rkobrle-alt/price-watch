@@ -1,7 +1,10 @@
 """Private versioned SQLite database lifecycle for durable stores."""
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
+from hashlib import file_digest
+from tempfile import NamedTemporaryFile
 
 SCHEMA_VERSION = 9
 
@@ -76,6 +79,8 @@ class SqliteDatabase:
     def _initialize(self, connection: sqlite3.Connection) -> None:
         version = _read_user_version(connection)
         tables = _user_tables(connection)
+        if 1 <= version < SCHEMA_VERSION:
+            _backup_before_upgrade(connection, self._path, version)
         if version == 0:
             if tables:
                 raise SqlitePersistenceError(
@@ -256,6 +261,23 @@ class SqliteDatabase:
             except sqlite3.Error as error:
                 raise SqlitePersistenceError("failed to migrate digest delivery schema") from error
         _validate_schema(connection)
+
+
+def _backup_before_upgrade(connection, path, version):
+    directory = path.parent / "migration-backups"
+    directory.mkdir(exist_ok=True)
+    with NamedTemporaryFile(dir=directory, suffix=".tmp", delete=False) as handle:
+        temp = Path(handle.name)
+    try:
+        with closing(sqlite3.connect(temp)) as copy:
+            connection.backup(copy)
+            if copy.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                raise SqlitePersistenceError("pre-migration backup check failed")
+        with temp.open("rb") as stream:
+            fingerprint = file_digest(stream, "sha256").hexdigest()
+        temp.replace(directory / f"{path.name}.v{version}.{fingerprint}.sqlite3")
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def validate_store_configuration(path: object, timeout_seconds: object) -> Path:

@@ -1,5 +1,8 @@
 # Price Watch
 
+Open Diagnostika to inspect recent checks, stale prices, image failures,
+digest status and automatic recovery. See DOCS.md for thresholds.
+
 Open Graf, odhad a cíl for a seven-day outlook, promotion timing and
 monthly price history. See DOCS.md for data requirements and limitations.
 

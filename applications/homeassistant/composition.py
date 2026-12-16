@@ -101,6 +101,7 @@ class _HomeAssistantComposition:
     operational: "_OperationalComposition | None" = None
     dashboard: Dashboard | None = None
     mobile: MobilePush | None = None
+    diagnostic_client: UrllibHomeAssistantClient | None = None
 
     def __post_init__(self) -> None:
         if (self.workflow is None) == (self.catalog_workflow is None):
@@ -199,9 +200,11 @@ class _LidlCatalogBatchSynchronizer:
         price_drop_reservation_policy: PriceDropReservationPolicy,
         page_tracker: ProductPageTracker | None = None,
         smart_alerts: SmartAlerts | None = None,
+        observe_batch: Callable | None = None,
     ) -> None:
         self._page_tracker = page_tracker
         self._smart_alerts = smart_alerts
+        self._observe_batch = observe_batch
         self._http_client = http_client
         self._clock = clock
         self._state_store = state_store
@@ -239,9 +242,11 @@ class _LidlCatalogBatchSynchronizer:
             price_drop_reservation_policy=self._price_drop_reservation_policy,
         )
         result = workflow.run(rules, timestamp)
+        products = tuple(product for fetched in result.fetch_results for product in fetched.products)
         if self._page_tracker is not None:
-            products = tuple(product for fetched in result.fetch_results for product in fetched.products)
             self._page_tracker.record(provider.id, products, result.provider_errors, timestamp)
+        if self._observe_batch is not None:
+            self._observe_batch(references, products, result.provider_errors, timestamp)
         if self._smart_alerts is not None and result.snapshots:
             self._smart_alerts.process(result.snapshots, self._clock())
         return result
@@ -402,6 +407,7 @@ def _compose_catalog(
         PriceDropReservationPolicy(),
         ProductPageTracker(page_store),
         smart_alerts=alerts,
+        observe_batch=dashboard.diagnostics.observe,
     )
     catalog_workflow = CatalogMonitoringWorkflow(
         catalog,
@@ -413,11 +419,13 @@ def _compose_catalog(
         missing_page_store=page_store,
         seed_references=() if watch_source is None else watch_source.seed_references(),
         priority_ids=dashboard.target_ids if alerts is not None else None,
+        due_urls=dashboard.diagnostics.due,
     )
     return _HomeAssistantComposition(
         workflow=None,
         catalog_workflow=catalog_workflow,
         dashboard=dashboard,
+        diagnostic_client=homeassistant_client,
         mobile=mobile,
         status_publisher=status_publisher,
         rules=(

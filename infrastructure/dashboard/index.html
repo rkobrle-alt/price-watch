@@ -33,7 +33,14 @@
             <div class="switcher">
                 <button id="browse" aria-pressed="true">Nabídky</button>
                 <button id="basket" aria-pressed="false">Moje nákupy</button>
+                <button id="diagnose" aria-haspopup="dialog">Diagnostika</button>
             </div>
+            <dialog id="diagnostics" aria-labelledby="diagHeading">
+                <form method="dialog"><button class="close" aria-label="Zavřít">×</button></form>
+                <h2 id="diagHeading">Diagnostika</h2>
+                <div id="report" role="status"></div>
+                <button id="reloadReport" class="primary">Načíst poslední stav</button>
+            </dialog>
             <div id="alert" role="status"></div>
             <section id="shopping" hidden>
                 <div class="hero">

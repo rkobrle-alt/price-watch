@@ -51,6 +51,8 @@ class _Handler(BaseHTTPRequestHandler):
                 if not isinstance(command, dict):
                     raise ValueError
                 result = app.edit(command) if path == "/edit" else app.shopping.view(now, command)
+            elif path == "/diagnostics":
+                result = app.diagnostics.report()
             elif path == "/shopping":
                 result = app.shopping.view(now)
             elif path in _ASSETS:

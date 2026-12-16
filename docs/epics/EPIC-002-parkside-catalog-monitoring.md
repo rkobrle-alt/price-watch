@@ -207,3 +207,7 @@ ADR-0046 / STORY-050 delivers smart events to Companion with product actions.
 ## v2.3.0 — Forecasts and seasonality
 
 ADR-0047 / STORY-051 distinguishes observed trends from repeated seasonality.
+
+## v2.4.0 — Diagnostics and recovery
+
+ADR-0048 / STORY-052 exposes operational evidence and retry outcomes.

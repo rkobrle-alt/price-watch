@@ -9,6 +9,7 @@ from applications.daily_digest import DailyDigestResult, DailyDigestStatus
 from applications.homeassistant.composition import _HomeAssistantComposition
 from applications.operational_monitoring import OperationalMonitoringResult
 from applications.synchronization import SynchronizationResult
+from applications.version import VERSION
 from core.domain import Product
 from core.notifications import DailyDiscountDigestEngine, DigestDeliveryPhase
 from core.operations import (
@@ -96,6 +97,8 @@ def _publish_catalog_status(
         )
         qualifying_count = len(digest.products)
     missing_count = len(missing_urls)
+    if composition.dashboard is not None:
+        composition.dashboard.diagnostics.inventory(visible, missing_count, timestamp)
     status = CatalogStatus(
         timestamp=timestamp,
         missing_product_count=missing_count,
@@ -130,7 +133,12 @@ def execute_catalog_cycle(
     workflow = composition.catalog_workflow
     if workflow is None:
         raise ValueError("catalog monitoring workflow is required")
+    diagnostics = composition.dashboard.diagnostics if composition.dashboard is not None else None
+    if diagnostics is not None:
+        discover = diagnostics.begin(timestamp) or discover
     result = workflow.run(composition.rules, timestamp, discover)
+    if diagnostics is not None and discover:
+        diagnostics.discovery(len(result.discovered_references), result.catalog_error is not None, timestamp)
     synchronization = result.synchronization
     if result.catalog_error is not None:
         _write(stderr, f"catalog error: {result.catalog_error}\n")
@@ -197,6 +205,12 @@ def execute_catalog_cycle(
         stderr,
     )
     status_published = status_published and operational_published
+    if diagnostics is not None and composition.diagnostic_client is not None:
+        diagnostic_ok = diagnostics.finish(
+            composition.diagnostic_client, VERSION, operational_result.state,
+            digest_result.status.value if digest_result else "disabled", status_published,
+        )
+        status_published = status_published and diagnostic_ok
     digest_text = _digest_summary(digest_result)
     _write(
         stdout,

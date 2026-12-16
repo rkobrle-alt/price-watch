@@ -1,3 +1,10 @@
+# 2.4.0
+
+- Add a diagnostic dashboard, recent cycle history and a Home Assistant sensor.
+- Retry failed product checks within the normal batch and recheck catalog anomalies.
+- Report unexpected discovery losses and suspected product layout changes.
+- Back up and verify legacy SQLite databases before schema upgrades.
+
 # 2.3.0
 
 - Estimate the weekly minimum with evidence thresholds and confidence labels.

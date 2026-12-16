@@ -182,7 +182,11 @@ function card(p, index) {
         fallback = el("div", "PARKSIDE", "photo");
     img.alt = p.name;
     img.loading = "lazy";
-    img.onerror = () => img.replaceWith(fallback);
+    img.onerror = () => {
+        photoChecks.set(p.id, false);
+        img.replaceWith(fallback);
+    };
+    img.onload = () => photoChecks.set(p.id, true);
     if (/^https:\/\//i.test(p.image)) {
         img.src = p.image;
         a.append(img);
@@ -491,6 +495,88 @@ $("more").onclick = () => {
     limit += 24;
     render();
 };
+const photoChecks = new Map();
+const deliveryLabels = {
+    already_sent: "Dnes již odesláno", sent: "Přijato službou HA", not_due: "Čeká na čas odeslání",
+    disabled: "Vypnuto", delivery_retry: "Odeslání se zopakuje",
+    delivery_uncertain: "Nejistý výsledek, automaticky neopakujeme",
+    promotion_unavailable: "Akční banner nedostupný",
+};
+function reportRows(parent, entries) {
+    for (const [label, value] of entries) {
+        const row = el("div", "", "diagRow");
+        row.append(el("span", label), el("b", value ?? "—"));
+        parent.append(row);
+    }
+}
+function problemList(parent, title, products) {
+    const list = el("details");
+    list.append(el("summary", title + " · " + products.length));
+    for (const p of products) {
+        list.append(button(p.name + " · " + date(p.observed), () => {
+            $("diagnostics").close();
+            detail(p);
+        }, "itemName"));
+    }
+    parent.append(list);
+}
+async function diagnostics() {
+    const box = $("report");
+    if (!$("diagnostics").open) $("diagnostics").showModal();
+    $("reloadReport").disabled = true;
+    box.textContent = "Načítám stav…";
+    try {
+        const {history} = await request("diagnostics");
+        const s = history[0];
+        box.replaceChildren();
+        if (s) {
+            const ok = s.status === "ok";
+            const banner = el("div", "", "diagStatus " + (ok ? "buy" : "wait"));
+            banner.append(el("strong",ok ? "Poslední cyklus v pořádku" : "Vyžaduje pozornost"),
+                el("div",date(s.checked_at) + " · v" + s.version));
+            if (s.possible_layout_change) banner.append(el("p","Možná změna struktury stránek obchodu."));
+            if (s.abnormal) banner.append(el("p","Výrazný pokles počtu produktů oproti poslednímu běžnému stavu."));
+            if (s.discovery_error) banner.append(el("p","Načtení katalogu selhalo."));
+            if (!s.published) banner.append(el("p","Některé údaje se nepodařilo předat Home Assistantu."));
+            box.append(banner, el("h3","Kontroly produktů"));
+            reportRows(box, [
+                ["Úspěšné kontroly", s.success + " z " + s.checked],
+                ["Chyby připojení",s.network], ["Nečitelná data",s.malformed],
+                ["Nenalezené stránky v cyklu",s.removed], ["Celkem odložených stránek",s.missing],
+                ["Načteno z katalogu",s.discovered], ["Poslední běžný počet",s.baseline],
+                ["Ceny starší než 24 hodin",s.stale], ["Bez fotografie",s.no_photo],
+            ]);
+            box.append(el("h3","Automatická obnova"));
+            reportRows(box, [
+                ["Obnoveno v cyklu",s.recovered], ["Čeká na opakování",s.queued],
+                ["Zpět v běžném pořadí",s.exhausted],
+                ["Další pokus nejdříve",s.next_retry && date(s.next_retry)],
+                ["Opakování načtení katalogu",s.next_discovery && date(s.next_discovery)],
+            ]);
+            box.append(el("h3","Denní e-mail"));
+            reportRows(box, [["Stav",deliveryLabels[s.digest] || s.digest],
+                ["Poslední přijetí službou HA",s.last_accepted && date(s.last_accepted)]]);
+            box.append(el("p","Přijetí službou nepotvrzuje doručení do schránky.","muted"));
+            const previous = el("details");
+            previous.append(el("summary","Historie kontrol · " + history.length));
+            reportRows(previous, history.map(r=>[date(r.checked_at),
+                r.success + "/" + r.checked + " · obnoveno " + r.recovered]));
+            box.append(previous);
+        } else box.append(el("p","Čekáme na dokončení prvního cyklu."));
+        box.append(el("h3","Nabídky v načteném dashboardu"));
+        const stale = items.filter(p=>Date.parse(asOf)-Date.parse(p.observed)>86400000);
+        problemList(box,"Starší než 24 hodin",stale.sort((a,b)=>a.observed.localeCompare(b.observed)));
+        problemList(box,"Bez odkazu na fotografii",items.filter(p=>!p.image));
+        problemList(box,"Fotografie se nenačetla",items.filter(p=>photoChecks.get(p.id)===false));
+        box.append(el("p","Prohlížeč při procházení nabídek zkontroloval fotografie u " +
+            photoChecks.size + " produktů. Selhání může způsobit i připojení nebo blokování obrázků.","muted"));
+    } catch (e) {
+        box.textContent = "Diagnostiku se nepodařilo načíst. Zkuste to po dalším cyklu.";
+    } finally {
+        $("reloadReport").disabled = false;
+    }
+}
+$("diagnose").onclick = $("reloadReport").onclick = diagnostics;
 $("refresh").onclick = refresh;
 $("browse").onclick = () => shoppingPage(false);
 $("basket").onclick = () => shoppingPage(true);

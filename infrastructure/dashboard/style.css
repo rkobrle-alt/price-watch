@@ -425,3 +425,19 @@ a {
 .monthRow progress {--tone:#2e8a68;margin:0;height:9px;min-width:0}
 .monthRow span:last-child {text-align:right}
 .dark .monthRow progress {--tone:#91e4bf}
+.switcher {flex-wrap:wrap}
+#diagnose {margin-left:auto}
+#diagnostics h2 {margin-top:5px}
+#diagnostics h3 {margin-top:22px}
+.diagStatus {border-radius:14px;padding:14px;color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,transparent)}
+.dark .diagStatus.buy {--tone:#b1f790}
+.dark .diagStatus.wait {--tone:#ffc48b}
+.diagRow {display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid #81958e35;font-size:14px}
+.diagRow b {text-align:right;font-variant-numeric:tabular-nums}
+#diagnostics summary {padding:6px 0}
+#diagnostics details {margin:8px 0}
+#diagnostics .itemName {display:block;text-align:left;width:100%;margin:4px 0;overflow-wrap:anywhere}
+@media (max-width:480px) {
+    .switcher button {font-size:12px;padding:9px 8px}
+    .diagRow {font-size:13px}
+}

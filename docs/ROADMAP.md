@@ -601,3 +601,7 @@ ADR-0046 / STORY-050 adds actionable price notifications on selected phones.
 ## v2.3.0 — Forecasts and seasonality
 
 ADR-0047 / STORY-051 adds a weekly outlook and recurring discount evidence.
+
+## v2.4.0 — Diagnostics and recovery
+
+ADR-0048 / STORY-052 adds bounded retries, anomaly detection and migration backups.

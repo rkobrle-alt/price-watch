@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.4 adds [diagnostics and recovery](homeassistant/price_watch/DOCS.md)
+with bounded retries, catalog anomaly notices and checked migration backups.
+
 Version 2.3 adds a [seven-day price outlook and seasonality](homeassistant/price_watch/DOCS.md)
 based on observed daily closes.
 

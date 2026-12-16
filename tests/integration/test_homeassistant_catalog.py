@@ -165,6 +165,7 @@ def test_catalog_mode_discovers_and_rotates_durable_batches(
         "sensor.price_watch_catalog_errors",
         "sensor.price_watch_last_checked",
         "sensor.price_watch_catalog",
+        "sensor.price_watch_diagnostics",
         "sensor.price_watch_storage",
     ):
         requests = [

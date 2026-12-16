@@ -103,6 +103,7 @@ def test_ingress_routes_and_restricted_edits(catalog, monkeypatch):
         assert call("/edit", "{}")[0] == 403
         headers = {"Content-Type": "application/json", "X-Price-Watch": "1"}
         assert call("/shopping")[0] == 200
+        assert json.loads(call("/diagnostics")[1]) == {"history":[]}
         cmd = json.dumps(dict(action="list", id=key, revision=0, qty=1))
         assert call("/shopping", cmd)[0] == 403
         assert call("/shopping", "null", headers)[0] == 400

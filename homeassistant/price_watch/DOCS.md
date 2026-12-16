@@ -1,5 +1,34 @@
 # Price Watch Home Assistant App
 
+## Diagnostika a automatická obnova v2.4
+
+V dashboardu otevřete **Diagnostika**. Zobrazí posledních 12 cyklů včetně
+kontrol před denním přehledem. Vedle síťových chyb rozlišuje nečitelná
+data a odstraněné stránky. Senzor `sensor.price_watch_diagnostics` poskytuje
+souhrnný stav `ok` nebo `warning` a počty v atributech.
+
+- Po neúspěšné kontrole dostane nabídka dvě šance na přednostní kontrolu,
+  nejdříve po 5 a poté po 20 minutách. Při běžné dávce 25 produktů se pro
+  obnovu použije až pět přednostních míst. Standardní kontroly a cílové ceny
+  fungují dál. Po vyčerpání pokusů zůstane produkt v běžném pořadí.
+  Stránky s chybou 404 nebo 410 mají vlastní delší intervaly.
+- Pokud načtení katalogu selže nebo počet položek klesne alespoň o 30 %
+  proti poslednímu běžnému stavu, aplikace zkusí načíst katalog znovu po
+  15 minutách a při trvajícím problému po hodině. Neobvyklý pokles nebo
+  podezření na změnu webu zobrazí místní upozornění v Home Assistantu.
+  Podezření vzniká při nejméně třech nečitelných stránkách tvořících
+  alespoň čtvrtinu kontrol v cyklu.
+- U nabídek starších než 24 hodin lze otevřít detail ceny. Zvlášť vidíte
+  chybějící odkazy na fotografie a obrázky, které se při procházení nabídek
+  nepodařilo načíst v tomto prohlížeči.
+- Stav denního přehledu rozlišuje přijetí službou Home Assistantu, čekání
+  a nejistý výsledek. Doručení do schránky aplikace neověřuje. Nejistá
+  odeslání automaticky neopakuje.
+- Fronta a historie jsou v `/data/diagnostics.json`. Před přechodem ze
+  staršího schématu SQLite se vytvoří ověřená kopie v `/data/migration-backups`.
+  Bez úspěšné zálohy se migrace nespustí. Aktuální schéma 9 se nemění.
+  Obnova z kopie zůstává ruční, aby nedošlo k přepsání nových záznamů.
+
 ## Předpověď cen a sezónnost v2.3
 
 V dashboardu vyberte **Graf, odhad a cíl**. Stejný odhad minima se při

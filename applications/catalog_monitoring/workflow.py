@@ -16,6 +16,7 @@ from core.catalog import (
     MissingProductPageStore,
 )
 from core.domain import ProviderId, Rule
+from core.recovery import retry_batch
 
 
 class CatalogMonitoringWorkflow:
@@ -33,6 +34,7 @@ class CatalogMonitoringWorkflow:
         missing_page_store: MissingProductPageStore | None = None,
         seed_references: tuple[ProductReference, ...] = (),
         priority_ids: Callable[[], set[str]] | None = None,
+        due_urls: Callable[[datetime], set[str]] | None = None,
     ) -> None:
         """Validate and retain injected catalog monitoring dependencies."""
         _validate_dependency(catalog, ("discover",), "catalog")
@@ -73,6 +75,7 @@ class CatalogMonitoringWorkflow:
             raise ValueError("seed references must have unique identities for this provider")
         self._seed_references = seed_references
         self._priority_ids = priority_ids
+        self._due_urls = due_urls
 
     def run(
         self,
@@ -132,7 +135,8 @@ class CatalogMonitoringWorkflow:
             ids = self._priority_ids()
             first = tuple(r for r in available if r.external_id in ids)[:max(1, self._batch_size // 5)]
             available = first + tuple(r for r in available if r not in first)
-        refresh_references = available[:self._batch_size]
+        due = self._due_urls(timestamp) if self._due_urls else set()
+        refresh_references = retry_batch(available, due, self._batch_size)
         synchronization: SynchronizationResult | None = None
         if refresh_references:
             synchronization = self._batch_synchronizer.synchronize(
