@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.7 adds [similar products and alternative offers](homeassistant/price_watch/DOCS.md)
+with match explanations and price comparisons in the dashboard.
+
 Version 2.6 highlights [new products and upcoming store campaigns](homeassistant/price_watch/DOCS.md)
 and adds product photos to weekly HTML reports.
 

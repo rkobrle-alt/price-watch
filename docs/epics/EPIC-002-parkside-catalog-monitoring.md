@@ -217,3 +217,5 @@ STORY-053 aligns current offers with the external IDs used by discovery.
 STORY-054 combines evidence-based shopping advice and database care.
 
 STORY-055 distinguishes first discoveries, future campaigns and active offers.
+
+STORY-056 identifies alternative products without changing SKU history.

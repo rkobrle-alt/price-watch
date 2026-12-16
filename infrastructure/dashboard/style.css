@@ -451,3 +451,14 @@ a {
 .filters.calendarMode > :not(#query) {display:none}
 .campaignCard a {display:block;margin-top:16px;font-weight:650}
 .campaignCard .tag {display:block;margin:10px 0 2px}
+.compareOffer {width:100%;margin-top:9px;color:#114530;background:#def6c6;border-color:#accd95}
+.dark .compareOffer {color:#dcf7c1;background:#254532}
+#alternatives:not(:empty) {margin:18px 0;scroll-margin-top:14px}
+.alternativeRow {display:flex;align-items:center;text-align:left;width:100%;padding:12px;gap:12px;margin:8px 0}
+.alternativeRow img {width:clamp(54px,16vw,86px);height:80px;object-fit:contain;background:white;border-radius:8px}
+.alternativeBody {display:grid;min-width:0;gap:5px;overflow-wrap:anywhere;font-weight:400}
+.alternativeBody small {font-size:12px}
+.alternativePrice {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.alternativePrice b {font-size:17px}
+.alternativeRow:hover {border-color:#549771}
+.returnCompare {margin-bottom:10px}

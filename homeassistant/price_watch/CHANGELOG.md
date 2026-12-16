@@ -1,3 +1,9 @@
+# 2.7.0
+
+- Compare related products locally and find lower-priced alternatives.
+- Explain differences in power, packaging and specifications.
+- Show available alternatives for out-of-stock products.
+
 # 2.6.0
 
 - Track new pages and future Parkside store dates separately from live prices.

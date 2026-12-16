@@ -27,6 +27,7 @@ const names = {
 const views = {
     top: "TOP 10 dne",
     all: "Katalog",
+    cheaper: "Levnější alternativy",
     newPages: "Novinky",
     upcoming: "Chystá se",
     drops: "Poklesy za 24 h",
@@ -82,6 +83,7 @@ function visible(p, key) {
     if (p.hidden) return key === "hidden";
     return {
         all: true,
+        cheaper: p.alternatives.some(a => +a.difference > 0),
         newPages: !!p.firstSeen,
         top: p.available && +p.discount > 0 && p.score >= 50,
         drops: +p.drop > 0,
@@ -163,6 +165,7 @@ function render() {
         {
             top: "Nejlepší dostupné slevy od 50 bodů podle cenové historie. Při shodě rozhoduje novější kontrola.",
             drops: "Rozdíl mezi první a poslední dostupnou cenou během posledních 24 hodin.",
+            cheaper: "Produkty, ke kterým jsme našli levnější nabídku stejného typu. Rozdíl počítáme z cen bez dopravy.",
             newPages: "Poprvé v našem katalogu za posledních 7 dní. Změny variant na známé stránce se nepočítají.",
             hit: "Ceny ověřené v poslední hodině k okamžiku načtení.",
             hidden: "Skryté produkty se nezobrazí v denním přehledu.",
@@ -287,6 +290,12 @@ function card(p, index) {
         ),
     );
     a.append(actions);
+    if (p.alternatives.length && !p.hidden) {
+        const best = p.alternatives.find(a => +a.difference > 0);
+        const label = best ? "Levnější o " + money(best.difference, p.currency) :
+            "Podobné produkty · " + p.alternatives.length;
+        a.append(button(label + "  →", () => detail(p, null, true), "compareOffer"));
+    }
     const watches = el("div", "", "pwWatches");
     for (const [field, label] of [["stock", "Naskladnění"], ["record", "Minimum"]]) {
         const toggle = button((p[field] ? "✓ " : "+ ") + label, () => edit(p, field, !p[field]));
@@ -350,13 +359,50 @@ async function edit(p, field, value) {
         busy = false;
     }
 }
-async function detail(p) {
+function relatedProducts(p) {
+    const box = $("alternatives");
+    box.replaceChildren();
+    if (p.hidden) return;
+    box.append(el("h3", "Alternativy a podobné produkty"));
+    if (!p.alternatives.length) {
+        box.append(el("p","V aktuálním katalogu nemáme dostatečnou shodu skladem.","muted"));
+        return;
+    }
+    box.append(el("p","Podle názvu a parametrů v něm. Před nákupem ověřte kompatibilitu i obsah balení.","muted"));
+    for (const match of p.alternatives) {
+        const other = items.find(row => row.id === match.id);
+        if (!other || other.hidden) continue;
+        const b = button("", () => detail(other, p), "alternativeRow");
+        if (/^https:\/\//i.test(other.image)) {
+            const image = el("img");
+            image.src = other.image;
+            image.alt = "";
+            image.onerror = () => image.remove();
+            b.append(image);
+        }
+        const body = el("span", "", "alternativeBody");
+        body.append(el("small",match.similar ? "Podobný výrobek" : "Alternativa"),
+            el("strong",other.name), el("span",match.reason,"muted"));
+        const prices = el("span", "", "alternativePrice");
+        prices.append(el("b",money(other.price,other.currency)));
+        const diff = Number(match.difference);
+        if (match.difference !== null) prices.append(el("span",
+            diff === 0 ? "Stejná cena" : "O " + money(Math.abs(diff),other.currency) +
+            (diff > 0 ? " méně" : " více"), diff > 0 ? "tag" : "muted"));
+        body.append(prices, el("small", "Ověřeno " + date(other.observed) + " · Detail →", "muted"));
+        b.append(body);
+        box.append(b);
+    }
+}
+async function detail(p, previous = null, compare = false) {
     active = p;
     $("info").replaceChildren(
         el("h2", p.name),
         el("div", money(p.price, p.currency), "price"),
         recommendation(p),
     );
+    if (previous) $("info").prepend(button("← Zpět k porovnání", () => detail(previous, null, true), "returnCompare"));
+    relatedProducts(p);
     if (/^https:\/\/(www\.)?lidl\.cz\//i.test(p.url)) {
         const link = el("a", "Otevřít na Lidl.cz ↗");
         link.href = p.url;
@@ -369,7 +415,9 @@ async function detail(p) {
     $("remove").disabled = p.target === null;
     $("notice").textContent = "Změna platí i pro příští denní přehled.";
     $("chart").textContent = "Načítám historii…";
-    $("detail").showModal();
+    if (!$("detail").open) $("detail").showModal();
+    $("detail").scrollTop = 0;
+    if (compare) $("alternatives").scrollIntoView({block:"start"});
     try {
         const h = await request("history/" + p.id);
         if (active === p) chart(p, h);

@@ -1,5 +1,26 @@
 # Price Watch Home Assistant App
 
+## Podobné produkty a alternativy v2.7
+
+Záložka **Levnější alternativy** ukazuje výrobky skladem, pro které existuje
+levnější nabídka stejného typu. Tlačítko na kartě otevře porovnání. V detailu
+lze přejít na jiný výrobek a vrátit se k předchozímu porovnání.
+
+Price Watch vybere až pět dostupných položek ze stejného katalogu a ve
+stejné měně. Kontroly obou stran musejí být nejvýše 24 hodin staré. Skryté
+nabídky se nezobrazí. Také u vyprodaného výrobku lze najít náhradu skladem,
+ale bez výpočtu rozdílu proti nedostupné ceně.
+
+Porovnání vychází z českých názvů, typu výrobku, pohonu, napětí a informací
+o balení. Zjevně rozdílná napětí vyřadíme. Při rozdílech nebo nejasnostech
+v rozpoznaných parametrech uvidíte označení **Podobný výrobek** a důvod.
+Přednost mají bližší shody a nižší cena. Rozdíl cen nezahrnuje dopravu.
+Shoda názvu nezaručuje stejný výkon ani kompatibilitu příslušenství.
+Před nákupem ověřte konkrétní model a dodávanou výbavu v obchodě.
+
+Porovnání běží místně, bez dalších dotazů na obchod. Historie, osobní
+nastavení a upozornění zůstávají oddělené pro každý výrobek.
+
 ## Novinky a připravované akce v2.6
 
 **Novinky** ukazují produkty poprvé nalezené v katalogu během posledních

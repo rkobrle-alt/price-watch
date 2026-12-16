@@ -612,3 +612,5 @@ ADR-0048 / STORY-052 adds bounded retries, anomaly detection and migration backu
 verified maintenance and a weekly shopping report.
 
 2.6.0 — STORY-055 adds new pages, upcoming store campaigns and weekly photos.
+
+2.7.0 — STORY-056 adds in-catalog alternative discovery and comparison.

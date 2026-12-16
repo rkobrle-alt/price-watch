@@ -1,5 +1,8 @@
 # Price Watch
 
+Open Levnější alternativy or use the comparison button on a product card
+to compare up to five in-stock options.
+
 Open Novinky for first discoveries and Chystá se for announced store dates.
 Weekly HTML reports now include product photos.
 

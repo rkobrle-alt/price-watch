@@ -233,3 +233,6 @@ and isolated backup and optimization tasks to the catalog cycle.
 
 ADR-0051 adds a bounded campaign reader and a shared read-only projection
 for dashboard and weekly mail, independent of price synchronization.
+
+ADR-0052 groups visible SKU snapshots once per dashboard load. Core returns
+ranked identifiers, explanations and comparable price differences.

@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from core.advice import recommend
 from core.domain import Currency, Money, ProductId
 from core.pricing import PriceHistoryEngine
-from core.shopping import compare_prices
+from core.shopping import alternatives, compare_prices
 from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
 from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource, SqliteStateStore
@@ -179,6 +179,8 @@ class Dashboard:
             recent = _new_pages(db, now)
         watches = self.watches(snapshots, policy)
         advice = self._advice(snapshots, now)
+        related = alternatives(tuple(s for s in snapshots
+            if not ((pref := policy.preference(s.product)) and pref.hidden)), now)
         items = []
         for s in snapshots:
             p = s.product
@@ -190,6 +192,7 @@ class Dashboard:
             tip = advice.get(p.id) or recommend(None)
             items.append(dict(
                 score=tip.score, action=tip.action, reason=tip.reason,
+                alternatives=related.get(p.id, []),
                 firstSeen=recent.get(LidlParksideCatalog.page_key(p.url)),
                 id=key, name=p.name, url=p.url, image=p.image_url, price=str(price),
                 currency=currency, available=p.availability, discount=str(p.discount_percent.value),
