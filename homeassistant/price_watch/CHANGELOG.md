@@ -1,3 +1,9 @@
+# 2.1.0
+
+- Add a shared shopping list with quantities, target prices and budget suggestions.
+- Track monthly CZK spending and savings against frozen historical medians.
+- Support purchase reversal and reject stale edits across devices.
+
 # 2.0.0
 
 - Rank verified discounts by savings, historical lows and frequency.

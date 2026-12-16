@@ -589,3 +589,7 @@ ADR-0043 / STORY-047 adds immediate target and exceptional price alerts.
 ## v2.0.0 — Buying advice
 
 ADR-0044 / STORY-048 adds a ranked dashboard and explained email scores.
+
+## v2.1.0 — Shopping
+
+ADR-0045 / STORY-049 adds shopping plans, monthly budgets and recorded savings.

@@ -1,5 +1,8 @@
 # Price Watch
 
+Open Moje nákupy in version 2.1 to plan quantities, set a monthly CZK limit
+and record paid amounts against historical prices. See DOCS.md.
+
 Version 2.0 adds a responsive dashboard with explained scores, a daily
 top ten and matching recommendations in HTML mail. See DOCS.md.
 

@@ -380,3 +380,38 @@ a {
         height: 155px;
     }
 }
+.switcher {display:flex;gap:6px;margin:18px 0}
+.switcher button {border-radius:24px;padding:9px 18px;font-size:14px}
+.switcher [aria-pressed=true] {background:#123d34;color:white}
+.dark .switcher [aria-pressed=true] {background:#caf884;color:#14352c}
+.addItem {margin-top:9px;color:#166145;border:1px dashed #7ea999}
+.sheet {border-radius:16px;background:white;border:1px solid #dce5df;padding:18px;margin:10px 0;overflow-wrap:anywhere}
+.dark .sheet {background:#1b2c2d;border-color:#374848}
+.sheet .actions {margin:0}
+.sheet .itemName {background:none;border:none;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;margin-bottom:5px}
+.sheet .actions input {width:83px}
+#balance {display:flex;flex-wrap:wrap;gap:12px;flex:1 1 420px;justify-content:flex-end}
+#balance div {padding:15px 18px;border-radius:16px;background:#ffffff11;font-size:13px}
+#balance strong {display:block;font-size:clamp(18px,2vw,26px);overflow-wrap:anywhere}
+#balance div:last-child {color:#14352c;background:#caf884}
+#month {background:#ffffff14;color:white;border-color:#ffffff55}
+#month option {color:CanvasText;background:Canvas}
+#budget {justify-content:flex-start}
+#cap {flex:1 1 120px}
+#coverage {margin:12px 0 0}
+#usage {--tone:#237654;height:8px;margin-top:18px}
+#usage.wait {--tone:#c24a1f}
+#paidForm input {display:block;width:100%;margin:5px 0 14px}
+#buyError {color:#b54c28}
+#purchase {overflow-wrap:anywhere}
+@media (max-width:620px) {
+    #balance {gap:6px;justify-content:flex-start}
+    #balance div {flex:1 1 85px;padding:10px;font-size:11px}
+    #balance strong {font-size:16px}
+    .sheet {padding:13px}
+    .sheet .actions {gap:5px}
+    .sheet .actions input {width:65px}
+    .sheet .actions button {padding:10px;font-size:13px}
+    .switcher button {padding:9px 13px}
+    #budget label {width:100%}
+}

@@ -70,6 +70,8 @@ async function request(path, body) {
               }
             : { cache: "no-store" },
     );
+    if (r.status === 409) throw Error("Nákupy se mezitím změnily. Obnov stránku a zkontroluj záznamy.");
+    if (r.status === 400 && path === "shopping") throw Error("Zkontrolujte datum, částku a počet kusů. Nákup nelze uložit.");
     if (!r.ok) throw Error("Požadavek se nezdařil. Zkus to znovu.");
     return r.json();
 }
@@ -241,10 +243,16 @@ function card(p, index) {
         ),
     );
     a.append(actions);
+    if (ledger && p.currency === "CZK") {
+        const listed = ledger.items[p.id];
+        a.append(button(listed ? "✓ V seznamu · " + listed.qty + " ks" : "+ Na seznam",
+            () => listed ? shoppingPage(true) : changeShop("list", p.id, {qty:1}), "addItem"));
+    }
     return a;
 }
 async function load() {
-    const data = await request("catalog");
+    const [data, saved] = await Promise.all([request("catalog"), request("shopping").catch(() => null)]);
+    ledger = saved;
     items = data.items;
     asOf = data.asOf;
     $("stamp").textContent = items.length + " produktů · Načteno " + date(asOf);
@@ -253,6 +261,7 @@ async function load() {
     for (const k of new Set(items.flatMap((p) => p.categories)))
         $("cat").add(new Option(names[k] || k, k));
     $("cat").value = selected;
+    renderShopping();
     render();
 }
 async function refresh() {
@@ -426,6 +435,11 @@ $("more").onclick = () => {
     render();
 };
 $("refresh").onclick = refresh;
+$("browse").onclick = () => shoppingPage(false);
+$("basket").onclick = () => shoppingPage(true);
+$("month").onchange = renderShopping;
+$("budget").onsubmit = saveBudget;
+$("paidForm").onsubmit = savePurchase;
 $("toggle").onclick = () => {
     const expanded = $("toggle").parentElement.classList.toggle("expanded");
     $("toggle").setAttribute("aria-expanded", String(expanded));

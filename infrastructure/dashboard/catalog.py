@@ -18,6 +18,7 @@ from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
 from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource, SqliteStateStore
 from infrastructure.providers.lidl import LidlWatchPreferenceSource
+from infrastructure.dashboard.shopping import _Shopping
 
 
 class Dashboard:
@@ -31,6 +32,7 @@ class Dashboard:
         self.file = path.with_name("dashboard-watch.json")
         self.lock = RLock()
         self.zone = ZoneInfo("Europe/Prague")
+        self.shopping = _Shopping(path, self.zone)
         self._scores = {}
         self._score_lock = RLock()
 

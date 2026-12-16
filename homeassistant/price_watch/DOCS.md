@@ -1,5 +1,31 @@
 # Price Watch Home Assistant App
 
+## Moje nákupy ve verzi 2.1
+
+V dashboardu použijte na kartě nabídky **+ Na seznam**. V záložce
+**Moje nákupy** nastavte množství a měsíční rozpočet v Kč. Kliknutím na
+název produktu otevřete graf a cílovou cenu. Seznam, rozpočty a nákupy
+sdílejí všichni uživatelé s přístupem k dashboardu této instalace.
+
+- Limit platí pro vybraný kalendářní měsíc podle pražského času. Prázdné
+  pole limit zruší. Nula je platný limit. Nový měsíc začíná bez limitu.
+- Součet seznamu používá poslední dostupné ceny. Doporučený výběr pro
+  tento měsíc upřednostní splněné cíle a poté nabídky bez cíle od 75 bodů
+  podle skóre. Vybírá celé položky včetně množství do zbývající částky.
+  Vynechá skryté, nedostupné a déle než hodinu neověřené nabídky.
+- Po nákupu zvolte **Zakoupeno** a potvrďte datum, počet kusů a celkovou
+  částku podle účtenky. Uložením uzavřete položku seznamu. Chybný zápis
+  můžete stornovat a zadat znovu. Rozpočet dovoluje zaznamenat i překročení.
+- Úspora je rozdíl mezi obvyklou cenou za zadané množství a skutečnou
+  platbou. Uchováváme medián dostupných denních závěrečných cen před
+  nákupem v 90denním okně končícím dnem nákupu. Potřebujeme alespoň sedm
+  předchozích dní s cenou a kladný medián. Bez srovnání započítáme jen
+  výdaj. Záporná úspora znamená zaplacenou částku nad obvyklou cenou.
+  Procento vychází z celkových úspor a obvyklých cen srovnatelných nákupů.
+- Údaje zůstávají v souboru `/data/shopping.json` odděleně od katalogu.
+  Při souběžné změně obnovte dashboard a ověřte stav před dalším zápisem.
+  Aktualizace nemění automatická upozornění ani denní e-mail.
+
 ## Price Watch 2.0 – Co se dnes vyplatí
 
 Dashboard nabízí světlý a tmavý režim, souhrn slev a dosažených cílů,

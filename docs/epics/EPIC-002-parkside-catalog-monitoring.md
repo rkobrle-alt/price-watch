@@ -195,3 +195,7 @@ ADR-0043 / STORY-047 adds priority target checks and deduplicated price events.
 ## v2.0.0 — Buying advice
 
 ADR-0044 / STORY-048 ranks fresh deals against observed daily closes.
+
+## v2.1.0 — Shopping
+
+ADR-0045 / STORY-049 connects historical prices to actual purchases.

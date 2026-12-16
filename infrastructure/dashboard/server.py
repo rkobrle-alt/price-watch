@@ -13,7 +13,7 @@ from core.state import StateStoreError
 from infrastructure.dashboard.catalog import Dashboard
 
 _ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-           "/style.css": ("style.css", "text/css")}
+           "/style.css": ("style.css", "text/css"), "/shopping.js": ("shopping.js", "text/javascript")}
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -43,11 +43,16 @@ class _Handler(BaseHTTPRequestHandler):
             if self.command == "POST":
                 size = int(self.headers.get("Content-Length", "0"))
                 payload = self.rfile.read(max(0, min(size, 1025)))
-                if (path != "/edit" or self.headers.get("X-Price-Watch") != "1"
+                if (path not in ("/edit", "/shopping") or self.headers.get("X-Price-Watch") != "1"
                         or self.headers.get_content_type() != "application/json" or not 0 < size <= 1024):
                     self._reply(403, {})
                     return
-                result = app.edit(json.loads(payload))
+                command = json.loads(payload)
+                if not isinstance(command, dict):
+                    raise ValueError
+                result = app.edit(command) if path == "/edit" else app.shopping.view(now, command)
+            elif path == "/shopping":
+                result = app.shopping.view(now)
             elif path in _ASSETS:
                 file, mime = _ASSETS[path]
                 self._reply(200, Path(__file__).with_name(file).read_bytes(), mime)
@@ -61,6 +66,9 @@ class _Handler(BaseHTTPRequestHandler):
                 return
         except (ValueError, TypeError):
             self._reply(400, {})
+            return
+        except FileExistsError:
+            self._reply(409, {})
             return
         except (OSError, sqlite3.Error, StateStoreError):
             self._reply(503, {})

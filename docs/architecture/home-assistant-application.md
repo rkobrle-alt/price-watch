@@ -210,3 +210,7 @@ existing HA delivery service. No independent scheduler or schema change.
 
 ADR-0044 shares deterministic Core advice between Ingress and SMTP.
 Only fresh observations need indexed history reads for catalog scoring.
+
+ADR-0045 adds a revisioned Ingress shopping ledger. Infrastructure owns
+atomic storage and historical lookups. Core owns comparable savings and
+monthly spend. No extra HA permissions or catalog database migration.

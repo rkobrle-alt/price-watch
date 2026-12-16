@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <title>Price Watch · Parkside</title>
         <link rel="stylesheet" href="style.css" />
+        <script defer src="shopping.js"></script>
         <script defer src="app.js"></script>
     </head>
     <body>
@@ -29,6 +30,33 @@
                 <div class="line"><button id="theme" aria-label="Tmavý režim" aria-pressed="false">◐</button>
                 <button id="refresh">↻ Obnovit</button></div>
             </header>
+            <div class="switcher">
+                <button id="browse" aria-pressed="true">Nabídky</button>
+                <button id="basket" aria-pressed="false">Moje nákupy</button>
+            </div>
+            <div id="alert" role="status"></div>
+            <section id="shopping" hidden>
+                <div class="hero">
+                    <div><small>MOJE NÁKUPY</small><h1>Rozpočet a úspory</h1>
+                    <select id="month" aria-label="Měsíc nákupů"></select></div>
+                    <div id="balance"></div>
+                </div>
+                <div class="sheet">
+                    <form id="budget" class="line">
+                        <label for="cap">Měsíční rozpočet v Kč</label>
+                        <input id="cap" inputmode="decimal" placeholder="Bez limitu" />
+                        <button class="primary">Uložit rozpočet</button>
+                    </form>
+                    <progress id="usage" aria-label="Čerpání rozpočtu" hidden></progress>
+                    <p class="muted" id="coverage"></p>
+                </div>
+                <div class="line"><h2>Nákupní seznam</h2><strong id="planTotal"></strong></div>
+                <p id="suggest" class="muted"></p>
+                <div id="planned"></div>
+                <h2>Zakoupeno za vybraný měsíc</h2>
+                <div id="receipts"></div>
+            </section>
+            <div id="offers">
             <section class="hero">
                 <div><small>PARKSIDE &nbsp; / &nbsp; LIDL ČESKO</small>
                 <h1>Co se dnes vyplatí</h1>
@@ -85,9 +113,21 @@
                 <p>Za obvyklou cenu je 40 bodů. Za každé procento pod mediánem přičítáme dva body (nejvýše 40), za každé procento nad ním dva odečítáme. Při úspoře přidáváme 10 bodů za dosažení minima a až 10 podle toho, jak vzácná je takto nízká cena.</p>
                 <p>Porovnáváme denní závěrečné ceny v posledních 90 dnech. Potřebujeme sedm předchozích dní s cenou a dostupnou nabídku ověřenou v poslední hodině. Skóre hodnotí cenu, nikoli kvalitu výrobku.</p>
             </details>
-            <div id="alert" role="status"></div>
             <section id="cards"></section>
             <button id="more" hidden>Načíst další</button>
+            </div>
+            <dialog id="purchase">
+                <form method="dialog"><button class="close" aria-label="Zavřít">×</button></form>
+                <h2>Zapsat nákup</h2><p id="productName"></p>
+                <form id="paidForm">
+                    <label>Datum nákupu<input type="date" id="day" required /></label>
+                    <label>Počet kusů<input type="number" id="pieces" min="1" max="999" required /></label>
+                    <label>Celkem zaplaceno v Kč<input id="paid" inputmode="decimal" required /></label>
+                    <p class="muted">Zkontrolujte částku podle účtenky. Uložením uzavřete celou položku seznamu. Úspora vychází z obvyklé ceny před nákupem.</p>
+                    <p id="buyError" role="alert"></p>
+                    <button class="primary">Uložit nákup</button>
+                </form>
+            </dialog>
             <dialog id="detail">
                 <form method="dialog">
                     <button aria-label="Zavřít" class="close">×</button>

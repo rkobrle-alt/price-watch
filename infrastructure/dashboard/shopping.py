@@ -1,0 +1,101 @@
+"""Single installation shopping ledger with revision-checked atomic writes."""
+
+import json
+import re
+from datetime import date, datetime, time
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+from threading import RLock
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+from core.domain import Currency, ProductId
+from core.pricing import PriceHistoryEngine
+from core.shopping import monthly_totals
+from infrastructure.persistence.sqlite import SqliteStateStore
+
+
+def _amount(raw):
+    if not isinstance(raw, str) or not re.fullmatch(r"[0-9]{1,9}(?:[.][0-9]{1,2})?", raw):
+        raise ValueError
+    return str(Decimal(raw))
+
+
+class _Shopping:
+    def __init__(self, path: Path, zone: ZoneInfo):
+        self.path = path
+        self.zone = zone
+        self.file = path.with_name("shopping.json")
+        self.lock = RLock()
+
+    def view(self, now: datetime, command=None):
+        today = now.astimezone(self.zone).date()
+        with self.lock:
+            state = json.loads(self.file.read_text("utf8")) if self.file.exists() else {
+                "revision": 0, "items": {}, "budgets": {}, "entries": [],
+            }
+            if command is not None:
+                self._apply(state, command, today)
+                state["revision"] += 1
+                temp = self.file.with_suffix(".tmp")
+                temp.write_text(json.dumps(state), encoding="utf8")
+                temp.replace(self.file)
+        months = {today.isoformat()[:7]: []}
+        for month in state["budgets"]:
+            months.setdefault(month, [])
+        for entry in state["entries"]:
+            months.setdefault(entry["day"][:7], []).append(entry)
+        totals = {m: monthly_totals(lines, state["budgets"].get(m)) for m, lines in months.items()}
+        return dict(**state, today=today.isoformat(), totals=totals)
+
+    def _apply(self, state, cmd, today):
+        if not isinstance(cmd, dict) or type(cmd.get("revision")) is not int:
+            raise ValueError
+        if cmd["revision"] != state["revision"]:
+            raise FileExistsError("stale shopping revision")
+        action, key = cmd.get("action"), cmd.get("id")
+        if not isinstance(key, str):
+            raise ValueError
+        items = state["items"]
+        if action == "budget":
+            if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", key) or "amount" not in cmd:
+                raise ValueError
+            if cmd["amount"] is None:
+                state["budgets"].pop(key, None)
+            else:
+                state["budgets"][key] = _amount(cmd["amount"])
+            return
+        if action == "undo":
+            entry = next((e for e in state["entries"] if e["key"] == key), None)
+            if not entry:
+                raise ValueError
+            state["entries"].remove(entry)
+            if entry["listed"]:
+                items.setdefault(entry["id"], entry["listed"])
+            return
+        if action == "remove" and key in items:
+            del items[key]
+            return
+        qty = cmd.get("qty")
+        if action not in ("list", "buy") or type(qty) is not int or not 1 <= qty <= 999:
+            raise ValueError
+        identifier = ProductId(UUID(key))
+        store = SqliteStateStore(self.path)
+        snapshot = store.load(identifier)
+        if not snapshot or str(identifier.value) != key or snapshot.product.currency != Currency.CZK:
+            raise ValueError
+        name = snapshot.product.name
+        if action == "list":
+            items[key] = dict(name=name, qty=qty)
+            return
+        day = date.fromisoformat(cmd.get("day", ""))
+        if day > today or day.year < 2:
+            raise ValueError
+        paid = _amount(cmd.get("paid"))
+        at = datetime.combine(day, time.min, self.zone)
+        evidence = PriceHistoryEngine(self.zone).assess(snapshot, store.history(identifier), at)
+        baseline = None
+        if evidence.prior_days >= 7 and evidence.usual_price and evidence.usual_price.amount > 0:
+            baseline = str((evidence.usual_price.amount * qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        state["entries"].append(dict(key=str(uuid4()), id=key, name=name, day=day.isoformat(),
+            qty=qty, paid=paid, baseline=baseline, listed=items.pop(key, None)))

@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.1 adds an installation-wide shopping list, monthly CZK budgets
+and savings based on recorded payments. See the [guide](homeassistant/price_watch/DOCS.md).
+
 Version 2.0 ranks fresh deals by observed savings, rarity and price lows.
 See the [buying advice guide](homeassistant/price_watch/DOCS.md).
 
