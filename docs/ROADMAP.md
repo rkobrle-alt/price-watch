@@ -614,3 +614,5 @@ verified maintenance and a weekly shopping report.
 2.6.0 — STORY-055 adds new pages, upcoming store campaigns and weekly photos.
 
 2.7.0 — STORY-056 adds in-catalog alternative discovery and comparison.
+
+2.8.0 — STORY-057 compares prices across Czech shops.

@@ -1,3 +1,9 @@
+# 2.8.0
+
+- Compare Lidl.cz and Hometrio by product type, model and revision.
+- Show gross CZK prices, stock, refresh times and packaging warnings.
+- Isolate external offers from catalog price history and notifications.
+
 # 2.7.0
 
 - Compare related products locally and find lower-priced alternatives.

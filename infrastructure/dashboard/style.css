@@ -462,3 +462,10 @@ a {
 .alternativePrice b {font-size:17px}
 .alternativeRow:hover {border-color:#549771}
 .returnCompare {margin-bottom:10px}
+.shopComparison {display:grid;gap:8px;padding:13px;border-radius:14px;background:#eef5f1;margin:12px 0;overflow-wrap:anywhere}
+.dark .shopComparison {background:#132423}
+.shopRow {display:grid;grid-template-columns:1fr auto;gap:3px 6px;padding-top:8px;border-top:1px solid #79988d55}
+.shopRow a {font-weight:650}
+.shopRow small {grid-column:1/-1}
+.shopComparison small {font-size:12px}
+.shopComparison .priceWarning {font-size:13px}

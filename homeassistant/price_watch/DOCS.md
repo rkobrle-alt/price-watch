@@ -1,5 +1,24 @@
 # Price Watch Home Assistant App
 
+## Porovnání obchodů v2.8
+
+Záložka **Porovnání obchodů** ukáže produkty z Lidl.cz, ke kterým jsme
+našli stejný typ, model a revizi v českém obchodě Hometrio. Na kartě
+i v detailu najdete přímé odkazy, obě ceny s DPH, dostupnost a čas
+kontroly. Nejdříve se zobrazí srovnatelné položky skladem. Původní
+filtry, cenová historie, seznam a hlídání cen dál pracují s nabídkou Lidlu.
+
+Rozdíl počítáme v Kč bez dopravy jen u dostupných výrobků bez zjištěných
+nejasností v balení. Zjevně jiné sady, kapacity baterií a rozbalené
+nabídky vynecháváme. Při nejasném obsahu balení zobrazíme upozornění.
+Před objednáním ověřte konkrétní výbavu a konečnou cenu v obchodě.
+
+Automatická kontrola čte dvě stránky kategorie Parkside v oddělení
+Nářadí a dílna na Hometrio každých šest hodin. Po chybě zkusí další
+kontrolu za hodinu. Poslední známé údaje se označí a po 24 hodinách
+se přestanou zobrazovat. Externí nabídky jsou v samostatném souboru
+`/data/shop-prices.json`. Nezapisují se do cenové historie Lidlu.
+
 ## Podobné produkty a alternativy v2.7
 
 Záložka **Levnější alternativy** ukazuje výrobky skladem, pro které existuje

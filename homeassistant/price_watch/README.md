@@ -1,5 +1,7 @@
 # Price Watch
 
+Open Porovnání obchodů to compare matching Czech listings, stock and prices.
+
 Open Levnější alternativy or use the comparison button on a product card
 to compare up to five in-stock options.
 

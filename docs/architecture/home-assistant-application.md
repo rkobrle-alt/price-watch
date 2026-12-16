@@ -236,3 +236,6 @@ for dashboard and weekly mail, independent of price synchronization.
 
 ADR-0052 groups visible SKU snapshots once per dashboard load. Core returns
 ranked identifiers, explanations and comparable price differences.
+
+ADR-0053 separates external listing retrieval from deterministic product
+matching. Dashboard reads the atomic cache without contacting stores.

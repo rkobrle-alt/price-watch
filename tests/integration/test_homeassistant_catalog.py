@@ -62,7 +62,7 @@ class _ChangingTextClient:
         self._prices = iter(("100.00", "80.00", "80.00"))
 
     def get(self, url: str) -> str:
-        if url == "https://www.lidl.cz/":
+        if url == "https://www.lidl.cz/" or url.startswith("https://www.hometrio.cz/"):
             return ""
         return _page(price=next(self._prices), availability="InStock")
 
@@ -72,7 +72,7 @@ class _DigestChangingTextClient:
         self._prices = iter(("100.00", "80.00", "80.00"))
 
     def get(self, url: str) -> str:
-        if url == "https://www.lidl.cz/":
+        if url == "https://www.lidl.cz/" or url.startswith("https://www.hometrio.cz/"):
             return ""
         return _page(price=next(self._prices), availability="InStock")
 
@@ -131,7 +131,8 @@ def test_catalog_mode_discovers_and_rotates_durable_batches(
 
     assert status == 0
     assert _Catalog.calls == 1
-    assert text_client.urls == [_FIRST_URL, "https://www.lidl.cz/", _SECOND_URL]
+    assert text_client.urls == [_FIRST_URL, "https://www.lidl.cz/",
+                                "https://www.hometrio.cz/naradi-a-dilna/m-parkside", _SECOND_URL]
     database = tmp_path / "catalog.sqlite3"
     assert database.is_file()
     with open_database(database) as connection:

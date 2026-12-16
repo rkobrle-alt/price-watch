@@ -27,6 +27,7 @@ const names = {
 const views = {
     top: "TOP 10 dne",
     all: "Katalog",
+    shops: "Porovnání obchodů",
     cheaper: "Levnější alternativy",
     newPages: "Novinky",
     upcoming: "Chystá se",
@@ -43,6 +44,7 @@ const labels = {
     currency_mismatch: "Jiná měna",
 };
 let items = [],
+    shopState = {},
     calendar = {events:[], status:"unavailable"},
     view = "top",
     limit = 24,
@@ -83,6 +85,7 @@ function visible(p, key) {
     if (p.hidden) return key === "hidden";
     return {
         all: true,
+        shops: p.shops.length > 0,
         cheaper: p.alternatives.some(a => +a.difference > 0),
         newPages: !!p.firstSeen,
         top: p.available && +p.discount > 0 && p.score >= 50,
@@ -159,12 +162,14 @@ function render() {
             })[order],
     );
     if (view === "newPages") rows.sort((a,b) => Date.parse(b.firstSeen) - Date.parse(a.firstSeen));
+    if (view === "shops") rows.sort((a,b) => shopPriority(b) - shopPriority(a));
     if (view === "top") rows = rows.slice(0, 10);
     $("summary").textContent = views[view] + " · " + rows.length;
     $("note").textContent =
         {
             top: "Nejlepší dostupné slevy od 50 bodů podle cenové historie. Při shodě rozhoduje novější kontrola.",
             drops: "Rozdíl mezi první a poslední dostupnou cenou během posledních 24 hodin.",
+            shops: shopNote() + " Filtry a řazení vycházejí z nabídky Lidlu. Nejdřív ukazujeme srovnatelné ceny skladem.",
             cheaper: "Produkty, ke kterým jsme našli levnější nabídku stejného typu. Rozdíl počítáme z cen bez dopravy.",
             newPages: "Poprvé v našem katalogu za posledních 7 dní. Změny variant na známé stránce se nepočítají.",
             hit: "Ceny ověřené v poslední hodině k okamžiku načtení.",
@@ -217,6 +222,42 @@ function eventCard(p) {
     link.rel = "noopener noreferrer";
     a.append(link);
     return a;
+}
+function shopPriority(p) {
+    return Math.max(...p.shops.map(x => x.difference !== null ? 2 : x.available ? 1 : 0));
+}
+function shopNote() {
+    if (shopState.status === "unavailable") return "Porovnání s Hometrio teď není dostupné.";
+    return (shopState.status === "cached" ? "Poslední kontrola selhala. " : "") +
+        "Hometrio · " + shopState.count + " nabídek ověřeno " + date(shopState.checked) + ".";
+}
+function shopComparison(p) {
+    const box = el("section", "", "shopComparison");
+    if (!p.shops.length) return box;
+    box.append(el("strong", "Stejný model v obchodech"));
+    function offer(shop, url, amount, available, checked, name) {
+        const row = el("div", "", "shopRow");
+        const link = el("a", shop + " ↗");
+        link.href = url;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        row.append(link, el("b", money(amount)), el("small",
+            (available ? "Skladem" : "Není skladem") + " · " + date(checked), "muted"));
+        if (name) row.append(el("small",name,"muted"));
+        box.append(row);
+    }
+    offer("Lidl.cz",p.url,p.price,p.available,p.observed);
+    for (const x of p.shops) {
+        offer(x.shop,x.url,x.price,x.available,shopState.checked,x.name);
+        if (x.uncertain) box.append(el("div","Ověřte obsah balení. Výbava se může lišit.","priceWarning"));
+        if (x.difference !== null) {
+            const diff = Number(x.difference);
+            box.append(el("strong",diff === 0 ? "Stejná cena" :
+                (diff > 0 ? x.shop : "Lidl.cz") + " levnější o " + money(Math.abs(diff)), "tag"));
+        }
+    }
+    box.append(el("small","Ceny s DPH bez dopravy." + (shopState.status === "cached" ? " Poslední aktualizace se nezdařila." : ""),"muted"));
+    return box;
 }
 function card(p, index) {
     const a = el("article"),
@@ -282,6 +323,7 @@ function card(p, index) {
             "muted",
         ),
     );
+    if (p.shops.length) a.append(shopComparison(p));
     const actions = el("div", "", "actions");
     actions.append(
         button("Graf, odhad a cíl", () => detail(p), "primary"),
@@ -315,6 +357,7 @@ async function load() {
     const [data, saved] = await Promise.all([request("catalog"), request("shopping").catch(() => null)]);
     ledger = saved;
     items = data.items;
+    shopState = data.shops;
     calendar = data.calendar;
     asOf = data.asOf;
     $("stamp").textContent = items.length + " produktů · Načteno " + date(asOf);
@@ -402,6 +445,7 @@ async function detail(p, previous = null, compare = false) {
         recommendation(p),
     );
     if (previous) $("info").prepend(button("← Zpět k porovnání", () => detail(previous, null, true), "returnCompare"));
+    if (p.shops.length) $("info").append(shopComparison(p));
     relatedProducts(p);
     if (/^https:\/\/(www\.)?lidl\.cz\//i.test(p.url)) {
         const link = el("a", "Otevřít na Lidl.cz ↗");

@@ -16,7 +16,8 @@ from zoneinfo import ZoneInfo
 from core.advice import recommend
 from core.domain import Currency, Money, ProductId
 from core.pricing import PriceHistoryEngine
-from core.shopping import alternatives, compare_prices
+from core.shopping import alternatives, compare_prices, compare_stores
+from infrastructure.dashboard.shops import _refresh_stores, _store_data
 from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
 from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource, SqliteStateStore
@@ -31,11 +32,12 @@ class Dashboard:
     """Expose the shared catalog and resolve edits without restarting the monitor."""
 
     def __init__(self, path: Path, reader: LatestSnapshotReader, base: LidlWatchPreferenceSource,
-                 weekly_entity: str | None = None, campaign_client=None) -> None:
+                 weekly_entity: str | None = None, campaign_client=None, shop_client=None) -> None:
         """Bind existing stores without touching disk at composition time."""
         self.path = path
         self.weekly_entity = weekly_entity
         self.campaign_client = campaign_client
+        self.shop_client = shop_client
         self.reader = reader
         self.base = base
         self.file = path.with_name("dashboard-watch.json")
@@ -51,6 +53,9 @@ class Dashboard:
         if self.campaign_client is not None:
             _refresh(self, now)
         _scheduled(self, now, client, self.weekly_entity)
+        if self.shop_client is not None:
+            _refresh_stores(self.path, self.shop_client, now)
+            self.diagnostics.stats["shops"] = _store_data(self.path, now)[1]
 
     def capture_label(self, product, amount):
         """Store only explicit shop labels, bound to one exact observation."""
@@ -179,8 +184,10 @@ class Dashboard:
             recent = _new_pages(db, now)
         watches = self.watches(snapshots, policy)
         advice = self._advice(snapshots, now)
-        related = alternatives(tuple(s for s in snapshots
-            if not ((pref := policy.preference(s.product)) and pref.hidden)), now)
+        visible = tuple(s for s in snapshots if not ((pref := policy.preference(s.product)) and pref.hidden))
+        related = alternatives(visible, now)
+        offers, shops = _store_data(self.path, now)
+        external = compare_stores(visible, offers, now)
         items = []
         for s in snapshots:
             p = s.product
@@ -193,6 +200,7 @@ class Dashboard:
             items.append(dict(
                 score=tip.score, action=tip.action, reason=tip.reason,
                 alternatives=related.get(p.id, []),
+                shops=external.get(p.id, []),
                 firstSeen=recent.get(LidlParksideCatalog.page_key(p.url)),
                 id=key, name=p.name, url=p.url, image=p.image_url, price=str(price),
                 currency=currency, available=p.availability, discount=str(p.discount_percent.value),
@@ -206,7 +214,7 @@ class Dashboard:
                 drop=str(max(0, start - price)) if p.availability and s.timestamp <= now else "0",
             ))
         hidden = {LidlParksideCatalog.page_key(r["url"]) for r in items if r["hidden"]}
-        return {"items": items, "asOf": now.isoformat(), "calendar": _calendar(self, now, hidden)}
+        return {"items": items, "asOf": now.isoformat(), "calendar": _calendar(self, now, hidden), "shops": shops}
 
     def history(self, key: str, now: datetime) -> dict:
         """Return available same-currency daily closes and the existing value rating."""
