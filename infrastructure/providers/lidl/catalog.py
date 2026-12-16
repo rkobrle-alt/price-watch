@@ -2,6 +2,7 @@
 
 from gzip import GzipFile
 from io import BytesIO
+import re
 from typing import cast
 from xml.etree import ElementTree
 
@@ -22,6 +23,12 @@ class LidlParksideCatalog:
     """Discover Parkside candidates from the published Lidl Czech sitemap."""
 
     id: ProviderId = LidlParksideProvider.id
+
+    @staticmethod
+    def page_key(url: str) -> str:
+        """Match discovery identity even if the page slug or selected SKU changes."""
+        match = re.fullmatch(r"https://(?:www\.)?lidl\.cz/p/[^/]+/(p[0-9]+)/?(?:[?#].*)?", url)
+        return match[1] if match else url
 
     def __init__(
         self,

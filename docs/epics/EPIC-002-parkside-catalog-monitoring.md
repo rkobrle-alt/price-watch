@@ -211,3 +211,5 @@ ADR-0047 / STORY-051 distinguishes observed trends from repeated seasonality.
 ## v2.4.0 — Diagnostics and recovery
 
 ADR-0048 / STORY-052 exposes operational evidence and retry outcomes.
+
+STORY-053 aligns current offers with the external IDs used by discovery.

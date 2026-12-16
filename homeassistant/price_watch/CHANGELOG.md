@@ -1,3 +1,8 @@
+# 2.4.1
+
+- Show the latest variant per Lidl page across the dashboard, digest and diagnostics.
+- Respect missing pages after URL changes without deleting SKU history.
+
 # 2.4.0
 
 - Add a diagnostic dashboard, recent cycle history and a Home Assistant sensor.

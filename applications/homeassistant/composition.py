@@ -374,7 +374,7 @@ def _compose_catalog(
     catalog_store = SqliteCatalogStore(catalog_config.database_file)
     state_store = SqliteStateStore(catalog_config.database_file)
     page_store = SqliteMissingProductPageStore(catalog_config.database_file)
-    snapshot_reader = PageAwareSnapshotReader(state_store, page_store)
+    snapshot_reader = PageAwareSnapshotReader(state_store, page_store, LidlParksideCatalog.page_key)
     dashboard = Dashboard(catalog_config.database_file, snapshot_reader,
                           watch_source or _PersonalWatchOptions().source())
     alerts = None

@@ -1,8 +1,9 @@
 """Coordinate missing-page evidence using the deterministic Core policy."""
 
+from collections.abc import Callable
 from datetime import datetime
 
-from core.catalog import MissingPagePolicy, MissingProductPageStore
+from core.catalog import MissingPagePolicy, MissingProductPage, MissingProductPageStore
 from core.domain import Product, ProviderId
 from core.provider import ProviderError, ProviderProductNotFoundError
 from core.state import LatestSnapshotReader, StateSnapshot
@@ -33,12 +34,31 @@ class ProductPageTracker:
 class PageAwareSnapshotReader:
     """Exclude known missing URLs without mutating historical observations."""
 
-    def __init__(self, reader: LatestSnapshotReader, store: MissingProductPageStore) -> None:
+    def __init__(self, reader: LatestSnapshotReader, store: MissingProductPageStore,
+                 page_key: Callable[[str], str] = str) -> None:
         """Retain explicit observation and lifecycle readers."""
         self._reader = reader
         self._store = store
+        self._page_key = page_key
 
     def latest_snapshots(self) -> tuple[StateSnapshot, ...]:
         """Return latest observations for resources not currently missing."""
-        pages = {(p.provider_id, p.url) for p in self._store.load()}
-        return tuple(s for s in self._reader.latest_snapshots() if (s.product.provider_id, s.product.url) not in pages)
+        return self.visible(self._reader.latest_snapshots(), self._store.load(), self._page_key)
+
+    @staticmethod
+    def visible(snapshots: tuple[StateSnapshot, ...], pages: tuple[MissingProductPage, ...],
+                page_key: Callable[[str], str]) -> tuple[StateSnapshot, ...]:
+        """Select current page evidence without rewriting any SKU's history."""
+        missing = {}
+        for page in pages:
+            key = page.provider_id, page_key(page.url)
+            missing[key] = max(page.checked_at, missing.get(key, page.checked_at))
+        latest = {}
+        for snapshot in snapshots:
+            product = snapshot.product
+            key = product.provider_id, page_key(product.url)
+            if key in missing and missing[key] >= snapshot.timestamp:
+                continue
+            if key not in latest or snapshot.timestamp > latest[key].timestamp:
+                latest[key] = snapshot
+        return tuple(latest.values())

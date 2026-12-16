@@ -4,12 +4,13 @@ from datetime import datetime, timedelta
 from typing import TextIO
 from zoneinfo import ZoneInfo
 
-from applications.catalog_monitoring import CatalogMonitoringResult
+from applications.catalog_monitoring import CatalogMonitoringResult, PageAwareSnapshotReader
 from applications.daily_digest import DailyDigestResult, DailyDigestStatus
 from applications.homeassistant.composition import _HomeAssistantComposition
 from applications.operational_monitoring import OperationalMonitoringResult
 from applications.synchronization import SynchronizationResult
 from applications.version import VERSION
+from infrastructure.providers.lidl import LidlParksideCatalog
 from core.domain import Product
 from core.notifications import DailyDiscountDigestEngine, DigestDeliveryPhase
 from core.operations import (
@@ -85,7 +86,7 @@ def _publish_catalog_status(
     )
     missing_pages = () if context.missing_page_store is None else context.missing_page_store.load()
     missing_urls = {p.url for p in missing_pages if p.provider_id == context.provider_id}
-    visible = tuple(s for s in snapshots if s.product.url not in missing_urls)
+    visible = PageAwareSnapshotReader.visible(snapshots, missing_pages, LidlParksideCatalog.page_key)
     available_count = sum(snapshot.product.availability for snapshot in visible)
     qualifying_count = 0
     if context.minimum_discount is not None:

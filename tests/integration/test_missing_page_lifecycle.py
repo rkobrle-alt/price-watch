@@ -10,12 +10,40 @@ from applications.catalog_monitoring import PageAwareSnapshotReader, ProductPage
 from core.catalog import CatalogEntry, MissingPagePolicy, MissingProductPage
 from core.provider import ProviderProductNotFoundError, ProviderTransportError
 from infrastructure.persistence.sqlite import SqliteMissingProductPageStore, SqliteStateStore
+from infrastructure.providers.lidl import LidlParksideCatalog
 from tests.unit.notifications.test_daily_digest import _product
 from core.state import StateSnapshot
 from tests.unit.catalog_monitoring.test_workflow import _Catalog, _Store, _Synchronizer
 from tests.unit.persistence.sqlite_helpers import CATALOG_PROVIDER_ID, OTHER_PROVIDER_ID, create_reference
 
 NOW = datetime(2026, 11, 19, 7, tzinfo=UTC)
+
+
+def test_current_page_survives_sku_and_slug_changes_without_repricing_history(tmp_path):
+    path = tmp_path / "variants.sqlite3"
+    state = SqliteStateStore(path)
+    pages = SqliteMissingProductPageStore(path)
+    reader = PageAwareSnapshotReader(state, pages, LidlParksideCatalog.page_key)
+    url = "https://www.lidl.cz/p/parkside-tool/p123"
+    old = replace(_product(2, "Old", "20"), url=url)
+    new = replace(_product(1, "New", "20"), url=url.replace("tool", "tool-new"))
+    stale = replace(_product(3, "Other", "20"), url=url + "4")
+    previous = StateSnapshot(old, NOW - timedelta(days=30))
+    current = StateSnapshot(new, NOW)
+    other = StateSnapshot(stale, previous.timestamp)
+    for snapshot in (previous, other, current):
+        state.save(snapshot)
+    assert reader.latest_snapshots() == (current, other)
+    pages.save((MissingPagePolicy().record(old.provider_id, url, NOW - timedelta(hours=1)),))
+    assert reader.latest_snapshots() == (current, other)
+    pages.save((MissingPagePolicy().record(old.provider_id, url, NOW + timedelta(hours=1)),))
+    assert reader.latest_snapshots() == (other,)
+    restored = StateSnapshot(old, NOW + timedelta(days=1))
+    state.save(restored)
+    assert reader.latest_snapshots() == (restored, other)
+    assert state.history(old.id) == (previous, restored)
+    assert state.history(new.id) == (current,)
+    assert LidlParksideCatalog.page_key("https://example.org/p/tool/p123") == "https://example.org/p/tool/p123"
 
 
 def test_lifecycle_retains_history_excludes_missing_and_recovers(tmp_path: Path) -> None:

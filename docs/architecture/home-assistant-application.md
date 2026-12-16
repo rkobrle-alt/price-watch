@@ -225,3 +225,5 @@ adapter. No additional queries for the daily digest or external services.
 ADR-0048 separates the retry queue and diagnostic report from delivery
 and health records. Core bounds priority selection. The HA catalog cycle
 publishes aggregate diagnostics and Ingress exposes recent cycle evidence.
+
+ADR-0049 adds a shared current-page projection using the Lidl page key.

@@ -12,7 +12,7 @@ import pytest
 from applications.homeassistant import run
 from core.catalog import ProductReference
 from infrastructure.homeassistant import UrllibHomeAssistantClient
-from infrastructure.providers.lidl import LidlParksideProvider
+from infrastructure.providers.lidl import LidlParksideCatalog, LidlParksideProvider
 from tests.integration.test_homeassistant_app import CapturingOpener, _page
 from tests.unit.persistence.sqlite_helpers import open_database
 from tests.unit.homeassistant_app.helpers import (
@@ -28,6 +28,7 @@ _SECOND_URL = "https://www.lidl.cz/p/parkside-second/p200"
 
 class _Catalog:
     id = LidlParksideProvider.id
+    page_key = staticmethod(LidlParksideCatalog.page_key)
     calls = 0
 
     def __init__(self, http_client: object) -> None:
