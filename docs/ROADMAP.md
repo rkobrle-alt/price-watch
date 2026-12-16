@@ -610,3 +610,5 @@ ADR-0048 / STORY-052 adds bounded retries, anomaly detection and migration backu
 
 2.5.0 — STORY-054 adds price comparisons, stock and record events,
 verified maintenance and a weekly shopping report.
+
+2.6.0 — STORY-055 adds new pages, upcoming store campaigns and weekly photos.

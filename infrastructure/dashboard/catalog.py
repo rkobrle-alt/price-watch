@@ -20,7 +20,8 @@ from core.shopping import compare_prices
 from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
 from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource, SqliteStateStore
-from infrastructure.providers.lidl import LidlWatchPreferenceSource
+from infrastructure.providers.lidl import LidlWatchPreferenceSource, LidlParksideCatalog
+from infrastructure.dashboard.events import _calendar, _new_pages, _refresh
 from infrastructure.dashboard.shopping import _Shopping
 from infrastructure.dashboard.weekly import _scheduled
 from infrastructure.dashboard.diagnostics import _Diagnostics
@@ -30,10 +31,11 @@ class Dashboard:
     """Expose the shared catalog and resolve edits without restarting the monitor."""
 
     def __init__(self, path: Path, reader: LatestSnapshotReader, base: LidlWatchPreferenceSource,
-                 weekly_entity: str | None = None) -> None:
+                 weekly_entity: str | None = None, campaign_client=None) -> None:
         """Bind existing stores without touching disk at composition time."""
         self.path = path
         self.weekly_entity = weekly_entity
+        self.campaign_client = campaign_client
         self.reader = reader
         self.base = base
         self.file = path.with_name("dashboard-watch.json")
@@ -46,6 +48,8 @@ class Dashboard:
 
     def scheduled(self, now, client):
         """Run independent care and weekly delivery after normal processing."""
+        if self.campaign_client is not None:
+            _refresh(self, now)
         _scheduled(self, now, client, self.weekly_entity)
 
     def capture_label(self, product, amount):
@@ -171,6 +175,8 @@ class Dashboard:
         snapshots = self.reader.latest_snapshots()
         policy = DigestWatchPolicy(self.resolve(snapshots))
         opening = self._opening(now)
+        with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)) as db:
+            recent = _new_pages(db, now)
         watches = self.watches(snapshots, policy)
         advice = self._advice(snapshots, now)
         items = []
@@ -184,6 +190,7 @@ class Dashboard:
             tip = advice.get(p.id) or recommend(None)
             items.append(dict(
                 score=tip.score, action=tip.action, reason=tip.reason,
+                firstSeen=recent.get(LidlParksideCatalog.page_key(p.url)),
                 id=key, name=p.name, url=p.url, image=p.image_url, price=str(price),
                 currency=currency, available=p.availability, discount=str(p.discount_percent.value),
                 reference=str(p.original_price.amount) if p.original_price else None,
@@ -195,7 +202,8 @@ class Dashboard:
                 status=policy.target_status(p, s.timestamp, now).value,
                 drop=str(max(0, start - price)) if p.availability and s.timestamp <= now else "0",
             ))
-        return {"items": items, "asOf": now.isoformat()}
+        hidden = {LidlParksideCatalog.page_key(r["url"]) for r in items if r["hidden"]}
+        return {"items": items, "asOf": now.isoformat(), "calendar": _calendar(self, now, hidden)}
 
     def history(self, key: str, now: datetime) -> dict:
         """Return available same-currency daily closes and the existing value rating."""

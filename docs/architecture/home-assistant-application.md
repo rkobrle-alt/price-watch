@@ -230,3 +230,6 @@ ADR-0049 adds a shared current-page projection using the Lidl page key.
 
 ADR-0050 adds deterministic SKU comparisons, a separate Sunday claim,
 and isolated backup and optimization tasks to the catalog cycle.
+
+ADR-0051 adds a bounded campaign reader and a shared read-only projection
+for dashboard and weekly mail, independent of price synchronization.

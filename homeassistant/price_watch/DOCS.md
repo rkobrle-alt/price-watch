@@ -1,5 +1,26 @@
 # Price Watch Home Assistant App
 
+## Novinky a připravované akce v2.6
+
+**Novinky** ukazují produkty poprvé nalezené v katalogu během posledních
+sedmi dní. Prvotní import se nepočítá. Přejmenování ani změna varianty
+známé stránky nezakládají novinku. Detail se objeví po načtení produktu.
+
+**Chystá se** zobrazuje budoucí termíny v prodejnách, které Lidl zveřejnil
+u jednotlivých výrobků Parkside. Hledat můžete podle názvu výrobku i akce.
+Cenu e-shopu ukážeme zvlášť, jen když má stejný den zahájení a je jednotná
+pro všechny varianty. Dostupnost v konkrétní prodejně tím není zaručena.
+Oznámení nezmění historii cen ani nespustí cenové upozornění.
+
+Price Watch kontroluje až deset kampaní s termínem v příštích 31 dnech
+z české úvodní stránky Lidlu každých šest hodin. Přednost mají dílna,
+garáž a Parkside. Při chybě zkusí kontrolu za hodinu a nejvýše 24 hodin
+ukazuje dříve získané údaje. Začínající akce zmizí z výhledu v den zahájení.
+
+**Týdenní HTML e-mail** nyní obsahuje fotografie produktů a podle dostupnosti
+také obě nové sekce, každou s nejvýše deseti položkami. Fotografie se načítají
+přes HTTPS. Při blokování obrázků zůstane čitelný název a odkaz na produkt.
+
 ## Nákupní asistent v2.5
 
 Na kartě produktu zapněte **Naskladnění** nebo **Minimum**. U oblíbených

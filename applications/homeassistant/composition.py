@@ -380,7 +380,8 @@ def _compose_catalog(
     snapshot_reader = PageAwareSnapshotReader(state_store, page_store, LidlParksideCatalog.page_key)
     dashboard = Dashboard(catalog_config.database_file, snapshot_reader,
                           watch_source or _PersonalWatchOptions().source(),
-                          notify_entity if daily_digest_config and daily_digest_html else None)
+                          notify_entity if daily_digest_config and daily_digest_html else None,
+                          campaign_client=text_client)
     alerts = None
     mobile = None
     if smart_alerts_enabled:

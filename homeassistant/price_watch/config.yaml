@@ -1,5 +1,5 @@
 name: Price Watch
-version: "2.5.0"
+version: "2.6.0"
 ingress: true
 ingress_port: 8099
 panel_icon: mdi:tag-heart-outline

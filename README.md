@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.6 highlights [new products and upcoming store campaigns](homeassistant/price_watch/DOCS.md)
+and adds product photos to weekly HTML reports.
+
 Version 2.5 adds [shopping insights](homeassistant/price_watch/DOCS.md),
 stock and record watches, weekly shopping mail and verified SQLite care.
 

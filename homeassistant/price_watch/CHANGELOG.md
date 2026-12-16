@@ -1,3 +1,8 @@
+# 2.6.0
+
+- Track new pages and future Parkside store dates separately from live prices.
+- Include weekly product images and sections for new and upcoming offers.
+
 # 2.5.0
 
 - Compare verified shop labels against 30, 60 and 90 days of observed prices.

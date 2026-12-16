@@ -27,6 +27,8 @@ const names = {
 const views = {
     top: "TOP 10 dne",
     all: "Katalog",
+    newPages: "Novinky",
+    upcoming: "Chystá se",
     drops: "Poklesy za 24 h",
     favorite: "Oblíbené",
     target: "Moje cíle",
@@ -40,6 +42,7 @@ const labels = {
     currency_mismatch: "Jiná měna",
 };
 let items = [],
+    calendar = {events:[], status:"unavailable"},
     view = "top",
     limit = 24,
     active,
@@ -79,6 +82,7 @@ function visible(p, key) {
     if (p.hidden) return key === "hidden";
     return {
         all: true,
+        newPages: !!p.firstSeen,
         top: p.available && +p.discount > 0 && p.score >= 50,
         drops: +p.drop > 0,
         favorite: p.favorite,
@@ -108,9 +112,11 @@ function render() {
         return stat;
     }));
     const list = items.filter(matches);
+    const future = calendar.events.filter(p => clean(p.name + " " + p.campaign).includes(clean($("query").value.trim())));
+    document.querySelector(".filters").classList.toggle("calendarMode", view === "upcoming");
     $("tabs").replaceChildren(
         ...Object.entries(views).map(([k, title]) => {
-            const count = list.filter((p) => visible(p, k)).length;
+            const count = k === "upcoming" ? future.length : list.filter((p) => visible(p, k)).length;
             const b = button(title + (k === "top" ? "" : " · " + count), () => {
                 view = k;
                 limit = 24;
@@ -121,7 +127,17 @@ function render() {
         }),
     );
     let rows = list.filter((p) => visible(p, view));
-    $("sort").hidden = ["top", "drops"].includes(view);
+    $("sort").hidden = ["top", "drops", "newPages", "upcoming"].includes(view);
+    if (view === "upcoming") {
+        $("summary").textContent = "Připravované akce · " + future.length;
+        const status = {unavailable:"Termíny se zatím nepodařilo ověřit.",cached:"Poslední kontrola selhala. Ukazujeme dříve ověřené termíny.",
+                        partial:"Zobrazen výběr z oznámených akcí.", ok:"Termíny v prodejnách podle Lidlu."};
+        $("note").textContent = status[calendar.status] + (calendar.checked ? " Kontrola " + date(calendar.checked) : "");
+        $("cards").replaceChildren(...future.slice(0, limit).map(eventCard));
+        if (!future.length) $("cards").append(el("p", "Žádné potvrzené budoucí termíny v tomto výběru."));
+        $("more").hidden = future.length <= limit;
+        return;
+    }
     const order =
         view === "drops"
             ? "drop"
@@ -140,12 +156,14 @@ function render() {
                 name: a.name.localeCompare(b.name, "cs"),
             })[order],
     );
+    if (view === "newPages") rows.sort((a,b) => Date.parse(b.firstSeen) - Date.parse(a.firstSeen));
     if (view === "top") rows = rows.slice(0, 10);
     $("summary").textContent = views[view] + " · " + rows.length;
     $("note").textContent =
         {
             top: "Nejlepší dostupné slevy od 50 bodů podle cenové historie. Při shodě rozhoduje novější kontrola.",
             drops: "Rozdíl mezi první a poslední dostupnou cenou během posledních 24 hodin.",
+            newPages: "Poprvé v našem katalogu za posledních 7 dní. Změny variant na známé stránce se nepočítají.",
             hit: "Ceny ověřené v poslední hodině k okamžiku načtení.",
             hidden: "Skryté produkty se nezobrazí v denním přehledu.",
         }[view] || "Filtry platí jen pro toto zobrazení.";
@@ -175,6 +193,27 @@ function recommendation(p) {
     } else box.append(heading);
     box.append(el("div", p.reason, "reason"));
     return box;
+}
+function eventCard(p) {
+    const a = el("article", "", "campaignCard");
+    const day = value => new Date(value + "T12:00:00").toLocaleDateString("cs-CZ");
+    if (p.image) {
+        const img = el("img", "", "photo");
+        img.src = p.image;
+        img.alt = p.name;
+        img.loading = "lazy";
+        img.onerror = () => img.remove();
+        a.append(img);
+    }
+    a.append(el("small", p.campaign, "muted"), el("h3",p.name),
+        el("strong", "V prodejnách", "tag"), el("div",day(p.start) + " – " + day(p.end)));
+    if (p.online) a.append(el("p","E-shop od " + day(p.start) + " · " + money(p.online)));
+    const link = el("a", "Otevřít na Lidl.cz ↗");
+    link.href = p.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    a.append(link);
+    return a;
 }
 function card(p, index) {
     const a = el("article"),
@@ -216,6 +255,7 @@ function card(p, index) {
         el("div", p.categories.map((k) => names[k] || k).join(" · "), "muted"),
         el("h3", p.name),
     );
+    if (p.firstSeen) a.append(el("strong", "Novinka · " + date(p.firstSeen), "tag"));
     const price = el("div", money(p.price, p.currency), "price");
     if (+p.reference > +p.price)
         price.append(el("del", money(p.reference, p.currency)));
@@ -266,6 +306,7 @@ async function load() {
     const [data, saved] = await Promise.all([request("catalog"), request("shopping").catch(() => null)]);
     ledger = saved;
     items = data.items;
+    calendar = data.calendar;
     asOf = data.asOf;
     $("stamp").textContent = items.length + " produktů · Načteno " + date(asOf);
     const selected = $("cat").value;

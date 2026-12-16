@@ -12,6 +12,8 @@ from core.shopping import compare_prices, monthly_totals
 from core.state import StateStoreError
 from core.watch import DigestWatchPolicy
 from infrastructure.dashboard.care import _maintain, _write
+from infrastructure.dashboard.events import _calendar, _new_pages
+from infrastructure.providers.lidl import LidlParksideCatalog
 from infrastructure.homeassistant import HomeAssistantError
 from infrastructure.notifications.homeassistant.html_digest import _DASHBOARD, _url
 
@@ -30,6 +32,16 @@ def _rows(db, s):
             yield at, Decimal(price["amount"]), product["availability"]
 
 
+def _tile(line, image, name):
+    photo = _url(image, photo=True)
+    if not photo:
+        return f'<p style="border-bottom:1px solid #dae7e4;padding:8px">{line}</p>'
+    return (f'<table role="presentation" width="100%" style="border-bottom:1px solid #dae7e4">'
+            f'<tr><td width="90" style="padding:8px"><img width="80" src="{photo}" '
+            f'alt="{name}" style="display:block;width:80px;height:auto"></td>'
+            f'<td style="padding:8px">{line}</td></tr></table>')
+
+
 def _report(app, now):
     current = app.reader.latest_snapshots()
     policy = DigestWatchPolicy(app.resolve(current))
@@ -37,10 +49,15 @@ def _report(app, now):
     groups = {name: [] for name in ("TOP 10 podle úspory proti 90 dnům", "Největší poklesy za týden",
                                      "Historická minima", "Znovu dostupné", "Vývoj oblíbených")}
     top, drops, lows, returns, favorites = groups.values()
+    hidden, news = set(), []
     with closing(sqlite3.connect(app.path.as_uri() + "?mode=ro", uri=True)) as db:
+        recent = _new_pages(db, now)
         for s in current:
             p = s.product
             rule = policy.preference(p)
+            page = LidlParksideCatalog.page_key(p.url)
+            if rule and rule.hidden:
+                hidden.add(page)
             included = policy.preferences.included_categories
             if ((rule and rule.hidden) or p.currency.value != "CZK"
                     or not timedelta(0) <= now - s.timestamp <= timedelta(days=1)
@@ -53,21 +70,36 @@ def _report(app, now):
             url = _url(p.url)
             link = f'<a style="color:#135944" href="{url}">{name}</a>' if url else name
             line = f"{link} · <b>{price} Kč</b>"
+            if page in recent:
+                news.append((recent[page], line + (" · nedostupné" if not p.availability else ""), p.image_url, name))
             delta = info["drop"]
             if rule and rule.favorite:
                 trend = f"{-delta:+.2f} Kč" if p.availability else "nedostupné"
-                favorites.append((delta, line + " · " + trend))
+                favorites.append((delta, line + " · " + trend, p.image_url, name))
             if not p.availability:
                 continue
             if saving and saving > 0:
                 advice = "Koupit" if saving >= 15 else "Počkat na větší pokles"
-                top.append((saving, f"{line} · {saving} % pod mediánem · {advice}"))
+                top.append((saving, f"{line} · {saving} % pod mediánem · {advice}", p.image_url, name))
             if delta > 0:
-                drops.append((delta, f"{line} · pokles o {delta} Kč"))
+                drops.append((delta, f"{line} · pokles o {delta} Kč", p.image_url, name))
             if info["record"] and info["record"] >= start and price == info["minimum"]:
-                lows.append((delta, line))
+                lows.append((delta, line, p.image_url, name))
             if info["returned"] and info["returned"] >= start:
-                returns.append((info["returned"], line + f" · po {info['minutes'] // 60} h"))
+                returns.append((info["returned"], line + f" · po {info['minutes'] // 60} h", p.image_url, name))
+    if news:
+        groups["Novinky za 7 dní"] = news
+    upcoming = []
+    for event in _calendar(app, now, hidden)["events"]:
+        date = datetime.fromisoformat(event["start"])
+        end = datetime.fromisoformat(event["end"])
+        name = escape(event["name"][:100])
+        link = f'<a style="color:#135944" href="{_url(event["url"])}">{name}</a>'
+        if event.get("online"):
+            link += f' · e-shop od {date:%d.%m.} za {event["online"]} Kč'
+        upcoming.append((-date.toordinal(), f"{link} · {date:%d.%m.} – {end:%d.%m.%Y}", event["image"], name))
+    if upcoming:
+        groups["Chystá se v prodejnách"] = upcoming
     today = now.astimezone(app.zone).date()
     entries = [e for e in app.shopping.view(now)["entries"]
                if (today - timedelta(days=6)).isoformat() <= e["day"] <= today.isoformat()]
@@ -79,8 +111,8 @@ def _report(app, now):
              f'<h1>Price Watch · {today:%d.%m.%Y}</h1><p>Posledních 7 dní · {summary}</p>']
     for title, items in groups.items():
         parts.append(f'<h2 style="color:#135944">{title}</h2>')
-        for _, line in sorted(items, reverse=True)[:10]:
-            parts.append(f'<p style="border-bottom:1px solid #dae7e4;padding:8px">{line}</p>')
+        for _, line, image, name in sorted(items, key=lambda x: x[0], reverse=True)[:10]:
+            parts.append(_tile(line, image, name))
         if not items:
             parts.append("<p>Žádné odpovídající položky.</p>")
     parts.append(f'<p>Porovnáváme dostupné ceny stejné varianty v Kč. Doporučení koupit platí při úspoře '

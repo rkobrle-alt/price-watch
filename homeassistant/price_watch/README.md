@@ -1,5 +1,8 @@
 # Price Watch
 
+Open Novinky for first discoveries and Chystá se for announced store dates.
+Weekly HTML reports now include product photos.
+
 Use Naskladnění and Minimum on each card. Open the chart for historical
 comparisons and Diagnostika for database care. See DOCS.md for weekly mail.
 

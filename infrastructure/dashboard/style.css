@@ -448,3 +448,6 @@ a {
 .comparisonRow strong {text-align:right}
 .priceWarning {display:block;padding:10px;border-radius:8px;background:#ffe5bd;color:#813602}
 .comparison {margin-bottom:16px}
+.filters.calendarMode > :not(#query) {display:none}
+.campaignCard a {display:block;margin-top:16px;font-weight:650}
+.campaignCard .tag {display:block;margin:10px 0 2px}
