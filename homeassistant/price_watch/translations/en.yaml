@@ -1,4 +1,7 @@
 configuration:
+  mobile_notify_services:
+    name: Mobile notifications
+    description: Add notify.mobile_app_… services for smart alerts. Leave the list empty to disable push.
   smart_alerts_enabled:
     name: Smart alerts
     description: Notify on a reached target or a new exceptional discount after a successful check.

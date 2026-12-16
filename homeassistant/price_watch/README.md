@@ -1,5 +1,8 @@
 # Price Watch
 
+In version 2.2, enable smart alerts and add selected notify.mobile_app_*
+services to mobile_notify_services for actionable mobile notifications.
+
 Open Moje nákupy in version 2.1 to plan quantities, set a monthly CZK limit
 and record paid amounts against historical prices. See DOCS.md.
 

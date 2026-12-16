@@ -1,3 +1,9 @@
+# 2.2.0
+
+- Add optional Companion push for reached targets and exceptional discounts.
+- Open the shop or update shared favorites and hidden items directly from alerts.
+- Keep email reservations independent and expire mobile choices after 24 hours.
+
 # 2.1.0
 
 - Add a shared shopping list with quantities, target prices and budget suggestions.

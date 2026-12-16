@@ -220,7 +220,9 @@ def run(
     try:
         listener = (serve_dashboard(composition.dashboard)
                     if composition.dashboard is not None and max_cycles is None else nullcontext())
-        with listener:
+        actions = (composition.mobile.listen(access_token)
+                   if composition.mobile is not None and max_cycles is None else nullcontext())
+        with listener, actions:
             result = scheduler.run(composition.interval, max_cycles)
     except _TerminationRequested:
         _write_watch_outcome(

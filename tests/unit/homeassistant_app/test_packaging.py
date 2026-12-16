@@ -22,7 +22,8 @@ def test_app_manifest_has_exact_runtime_identity_and_defaults() -> None:
     manifest = (APP / "config.yaml").read_text(encoding="utf-8")
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
-    assert VERSION == "2.1.0"
+    assert VERSION == "2.2.0"
+    assert "mobile_notify_services: []" in manifest
     assert "smart_alerts_enabled: false" in manifest
     assert "exceptional_discount_percent: int(1,100)?" in manifest
     assert "daily_digest_html: false" in manifest

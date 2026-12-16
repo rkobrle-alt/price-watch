@@ -1,5 +1,35 @@
 # Price Watch Home Assistant App
 
+## Mobilní upozornění v2.2
+
+Nainstalujte Home Assistant Companion a povolte oznámení. V nastavení
+Price Watch zapněte katalog a chytrá upozornění. Do seznamu
+`mobile_notify_services` přidejte celý název služby telefonu ve tvaru
+`notify.mobile_app_muj_telefon`. Uložte a restartujte Price Watch.
+Prázdný seznam vypne mobilní zprávy. E-mail a jeho čas zůstávají stejné.
+
+Při dosažení cíle nebo nové mimořádné slevě dostane každý zvolený telefon
+jednu zprávu za produkt. Rozbalením zprávy zpřístupníte akce.
+
+- **Koupit** otevře stránku produktu na Lidl.cz, pokud je odkaz platný.
+  Objednávku i záznam do evidence nákupů potvrzujete sami.
+- **Sledovat** přidá produkt do oblíbených. Cílovou cenu si můžete zvolit
+  na dashboardu.
+- **Skrýt** skryje produkt v přehledech a vypne jeho cenová upozornění.
+  Na dashboardu ho lze obnovit v záložce Skryté.
+
+Sledovat a Skrýt mění společné preference celé instalace. Platí první
+volba ze všech telefonů po dobu nejvýše 24 hodin, případně do dalšího
+upozornění na stejný produkt. Změnu ověříte tlačítkem Obnovit v dashboardu.
+Telefon musí mít spojení s Home Assistantem a Price Watch musí běžet.
+Při výpadku se příjem událostí znovu připojí. Zmeškané akce se nepřehrávají.
+
+Aplikace využívá [akce Home Assistant Companion](https://companion.home-assistant.io/docs/notifications/actionable-notifications/)
+a [rozhraní Supervisoru](https://developers.home-assistant.io/docs/apps/communication/).
+Není potřeba vlastní automatizace ani další síťový port. Odeslání do telefonu
+se při nejistém výsledku neopakuje. Přijetí služby v Home Assistantu samo
+o sobě nepotvrzuje zobrazení na telefonu.
+
 ## Moje nákupy ve verzi 2.1
 
 V dashboardu použijte na kartě nabídky **+ Na seznam**. V záložce

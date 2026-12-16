@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.2 adds [Companion push notifications](homeassistant/price_watch/DOCS.md)
+with product links and one-use watch and hide actions.
+
 Version 2.1 adds an installation-wide shopping list, monthly CZK budgets
 and savings based on recorded payments. See the [guide](homeassistant/price_watch/DOCS.md).
 

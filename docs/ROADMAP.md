@@ -593,3 +593,7 @@ ADR-0044 / STORY-048 adds a ranked dashboard and explained email scores.
 ## v2.1.0 — Shopping
 
 ADR-0045 / STORY-049 adds shopping plans, monthly budgets and recorded savings.
+
+## v2.2.0 — Mobile alerts
+
+ADR-0046 / STORY-050 adds actionable price notifications on selected phones.

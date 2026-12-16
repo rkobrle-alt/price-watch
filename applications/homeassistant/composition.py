@@ -16,7 +16,7 @@ from applications.daily_digest import DailyDigestConfig, DailyDigestWorkflow
 from applications.homeassistant.digest import compose_daily_digest
 from applications.homeassistant.watch_options import _PersonalWatchOptions
 from infrastructure.dashboard import Dashboard
-from infrastructure.smart_alerts import SmartAlerts
+from infrastructure.smart_alerts import MobilePush, SmartAlerts
 from infrastructure.notifications.homeassistant import HomeAssistantDailyDiscountDigestChannel
 from applications.homeassistant.digest_refresh import _LidlDigestRefresher
 from applications.homeassistant.configuration import HomeAssistantConfig
@@ -100,6 +100,7 @@ class _HomeAssistantComposition:
     maintenance_status: "_MaintenanceStatusComposition | None" = None
     operational: "_OperationalComposition | None" = None
     dashboard: Dashboard | None = None
+    mobile: MobilePush | None = None
 
     def __post_init__(self) -> None:
         if (self.workflow is None) == (self.catalog_workflow is None):
@@ -298,6 +299,7 @@ def _compose_homeassistant(
             personal_watch=config.personal_watch,
             daily_digest_html=config.daily_digest_html,
             smart_alerts_enabled=config.smart_alerts_enabled,
+            mobile_notify_services=config.mobile_notify_services,
             exceptional_discount_percent=config.exceptional_discount_percent,
         )
     application = cast(ApplicationConfig, config.application)
@@ -351,6 +353,7 @@ def _compose_catalog(
     personal_watch: _PersonalWatchOptions | None = None,
     daily_digest_html: bool = False,
     smart_alerts_enabled: bool = False,
+    mobile_notify_services: tuple[str, ...] = (),
     exceptional_discount_percent: int = 40,
 ) -> _HomeAssistantComposition:
     text_client = UrllibTextHttpClient(
@@ -370,13 +373,17 @@ def _compose_catalog(
     dashboard = Dashboard(catalog_config.database_file, snapshot_reader,
                           watch_source or _PersonalWatchOptions().source())
     alerts = None
+    mobile = None
     if smart_alerts_enabled:
+        if mobile_notify_services:
+            mobile = MobilePush(homeassistant_client, mobile_notify_services, dashboard, clock)
         alerts = SmartAlerts(
             catalog_config.database_file, dashboard,
             HomeAssistantDailyDiscountDigestChannel(
                 homeassistant_client, notify_entity, notification_title, html_enabled=daily_digest_html,
             ),
             Percentage(Decimal(exceptional_discount_percent)),
+            mobile=mobile,
         )
     reservation_store = SqliteNotificationReservationStore(
         catalog_config.database_file
@@ -411,6 +418,7 @@ def _compose_catalog(
         workflow=None,
         catalog_workflow=catalog_workflow,
         dashboard=dashboard,
+        mobile=mobile,
         status_publisher=status_publisher,
         rules=(
             _create_rules(

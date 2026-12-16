@@ -28,6 +28,7 @@ _ALLOWED_KEYS = frozenset(
         *_PERSONAL_WATCH_KEYS,
         "daily_digest_html",
         "smart_alerts_enabled",
+        "mobile_notify_services",
         "exceptional_discount_percent",
         "product_urls",
         "notify_entity",
@@ -87,6 +88,7 @@ class HomeAssistantConfig:
     daily_digest_html: bool = False
     smart_alerts_enabled: bool = False
     exceptional_discount_percent: int = 40
+    mobile_notify_services: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate mode selection and Home Assistant-specific invariants."""
@@ -96,6 +98,11 @@ class HomeAssistantConfig:
             raise TypeError("smart_alerts_enabled must be a boolean")
         if self.smart_alerts_enabled and self.catalog is None:
             raise ValueError("smart alerts require catalog monitoring")
+        services = self.mobile_notify_services
+        if (not isinstance(services, tuple) or
+                any(not isinstance(s, str) or not re.fullmatch(r"notify\.mobile_app_[a-z0-9_]+", s) for s in services)
+                or len(set(services)) != len(services)):
+            raise ValueError("expected distinct notify.mobile_app_* services")
         if _positive_integer(self.exceptional_discount_percent, "exceptional_discount_percent") > 100:
             raise ValueError("exceptional_discount_percent cannot exceed 100")
         if self.personal_watch is not None:
@@ -181,6 +188,9 @@ def parse_homeassistant_options(
     if not isinstance(catalog_enabled, bool):
         raise ConfigurationError("catalog_enabled must be a boolean")
     _validate_keys(document)
+    services = document.get("mobile_notify_services", [])
+    if not isinstance(services, list):
+        raise ConfigurationError("mobile_notify_services must be a list")
 
     try:
         if catalog_enabled:
@@ -202,6 +212,7 @@ def parse_homeassistant_options(
             personal_watch=_parse_personal_watch(document),
             daily_digest_html=cast(bool, document.get("daily_digest_html", False)),
             smart_alerts_enabled=cast(bool, document.get("smart_alerts_enabled", False)),
+            mobile_notify_services=tuple(services),
             exceptional_discount_percent=cast(int, document.get("exceptional_discount_percent", 40)),
             individual_notifications_enabled=cast(
                 bool,

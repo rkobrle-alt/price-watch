@@ -199,3 +199,7 @@ ADR-0044 / STORY-048 ranks fresh deals against observed daily closes.
 ## v2.1.0 — Shopping
 
 ADR-0045 / STORY-049 connects historical prices to actual purchases.
+
+## v2.2.0 — Mobile alerts
+
+ADR-0046 / STORY-050 delivers smart events to Companion with product actions.

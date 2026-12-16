@@ -214,3 +214,7 @@ Only fresh observations need indexed history reads for catalog scoring.
 ADR-0045 adds a revisioned Ingress shopping ledger. Infrastructure owns
 atomic storage and historical lookups. Core owns comparable savings and
 monthly spend. No extra HA permissions or catalog database migration.
+
+ADR-0046 adds opt-in Companion services and a filtered REST stream in
+Infrastructure. The process owns the listener lifetime. Only the existing
+dashboard preference boundary applies issued mobile choices.

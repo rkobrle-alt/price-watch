@@ -14,6 +14,7 @@ from core.state import StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferenceSource
 from infrastructure.notifications.homeassistant import HomeAssistantDailyDiscountDigestChannel
 from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource, SqliteStateStore
+from infrastructure.smart_alerts.mobile import MobilePush
 
 _LOG = logging.getLogger(__name__)
 
@@ -22,7 +23,8 @@ class SmartAlerts:
     """Reserve independent price episodes before a single external handoff."""
 
     def __init__(self, path: Path, source: DigestWatchPreferenceSource,
-                 channel: HomeAssistantDailyDiscountDigestChannel, threshold: Percentage) -> None:
+                 channel: HomeAssistantDailyDiscountDigestChannel, threshold: Percentage,
+                 mobile: MobilePush | None = None) -> None:
         """Share catalog evidence without changing the catalog schema."""
         self.file = path.with_name("smart-alerts.json")
         self.store = SqliteStateStore(path)
@@ -30,12 +32,13 @@ class SmartAlerts:
         self.history = SqlitePriceHistoryAssessmentSource(path, self.zone)
         self.source = source
         self.channel = channel
+        self.mobile = mobile
         self.threshold = threshold
 
-    def _save(self, state: dict) -> None:
-        temp = self.file.with_suffix(".tmp")
+    def _save(self, state: dict, file: Path) -> None:
+        temp = file.with_suffix(".tmp")
         temp.write_text(json.dumps(state), encoding="utf8")
-        temp.replace(self.file)
+        temp.replace(file)
 
     def process(self, snapshots: tuple[StateSnapshot, ...], now: datetime) -> None:
         """Isolate operational failures from normal catalog and daily workflows."""
@@ -46,12 +49,20 @@ class SmartAlerts:
             _LOG.exception("Smart alert preparation failed")
 
     def _process(self, snapshots: tuple[StateSnapshot, ...], now: datetime) -> None:
-        state = json.loads(self.file.read_text("utf8")) if self.file.exists() else {}
-        if not isinstance(state, dict):
-            raise ValueError("Invalid smart alert ledger")
         policy = DigestWatchPolicy(self.source.resolve(snapshots))
         candidates = tuple(s for s in snapshots if policy.selected(s.product, self.threshold))
         evidence = {a.product_id: a for a in self.history.assess(candidates, now)} if candidates else {}
+        if self.mobile is not None:
+            try:
+                self._deliver(snapshots, now, policy, evidence, self.file.with_name("mobile-alerts.json"), self.mobile)
+            except (OSError, ValueError, TypeError, StateStoreError):
+                _LOG.warning("Mobile alerts unavailable")
+        self._deliver(snapshots, now, policy, evidence, self.file, self.channel)
+
+    def _deliver(self, snapshots, now, policy, evidence, file, channel):
+        state = json.loads(file.read_text("utf8")) if file.exists() else {}
+        if not isinstance(state, dict):
+            raise ValueError("Invalid smart alert ledger")
         groups = {}
         original = state.copy()
         for s in snapshots:
@@ -73,7 +84,7 @@ class SmartAlerts:
             else:
                 state[key] = asdict(event.state)
         if state != original:
-            self._save(state)
+            self._save(state, file)
         for heading, items in groups.items():
             for offset in range(0, len(items), 15):
                 batch = items[offset:offset + 15]
@@ -81,13 +92,13 @@ class SmartAlerts:
                 digest = self._message(observations, policy, evidence, now, heading)
                 for s, event, _ in batch:
                     state[str(s.product.id.value)] = asdict(event.state)
-                self._save(state)
+                self._save(state, file)
                 try:
-                    self.channel.send_alert(digest, heading)
+                    channel.send_alert(digest, heading)
                 except NotificationDeliveryRejectedError:
                     for s, event, prior in batch:
                         state[str(s.product.id.value)] = asdict(AlertState(prior.target, prior.deal, event.deal))
-                    self._save(state)
+                    self._save(state, file)
                     _LOG.warning("Smart alert rejected before execution")
                 except NotificationError:
                     _LOG.warning("Smart alert delivery uncertain, claim retained")

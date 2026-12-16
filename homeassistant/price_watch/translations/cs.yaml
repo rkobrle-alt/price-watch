@@ -1,4 +1,7 @@
 configuration:
+  mobile_notify_services:
+    name: Mobilní upozornění
+    description: Přidejte služby notify.mobile_app_… pro chytrá upozornění. Prázdný seznam vypne mobilní zprávy.
   smart_alerts_enabled:
     name: Chytrá upozornění
     description: Po úspěšné kontrole upozornit na dosažený cíl nebo novou mimořádnou slevu. Respektuje skrytí produktů.
