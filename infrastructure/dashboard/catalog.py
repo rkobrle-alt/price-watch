@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 from contextlib import closing
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -170,5 +171,6 @@ class Dashboard:
             if s.timestamp <= now and s.product.availability and s.product.currency == last.product.currency:
                 points[s.timestamp.astimezone(self.zone).date().isoformat()] = str(s.product.current_price.amount)
         return dict(points=list(points.items()), rating=assessment.rating.value,
+                    outlook=json.loads(json.dumps(asdict(assessment.outlook), default=str)),
                     minimum=str(assessment.minimum_90.amount) if assessment.minimum_90 else None,
                     usual=str(assessment.usual_price.amount) if assessment.usual_price else None)

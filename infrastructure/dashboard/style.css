@@ -415,3 +415,13 @@ a {
     .switcher button {padding:9px 13px}
     #budget label {width:100%}
 }
+.outlook {background:#e8f4ec;padding:16px;border-radius:16px;margin:18px 0}
+.dark .outlook {background:#153b32}
+.outlook h3 {margin-top:0}
+.outlook p:last-child {margin-bottom:0}
+#chart details {border-bottom:1px solid #80968b45;padding-bottom:12px}
+#chart summary {font-size:15px}
+.monthRow {display:grid;grid-template-columns:58px 1fr auto 34px;gap:8px;align-items:center;margin:8px 0}
+.monthRow progress {--tone:#2e8a68;margin:0;height:9px;min-width:0}
+.monthRow span:last-child {text-align:right}
+.dark .monthRow progress {--tone:#91e4bf}

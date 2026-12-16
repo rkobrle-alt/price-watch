@@ -1,5 +1,8 @@
 # Price Watch
 
+Open Graf, odhad a cíl for a seven-day outlook, promotion timing and
+monthly price history. See DOCS.md for data requirements and limitations.
+
 In version 2.2, enable smart alerts and add selected notify.mobile_app_*
 services to mobile_notify_services for actionable mobile notifications.
 

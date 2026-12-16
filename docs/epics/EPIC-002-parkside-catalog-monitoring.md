@@ -203,3 +203,7 @@ ADR-0045 / STORY-049 connects historical prices to actual purchases.
 ## v2.2.0 — Mobile alerts
 
 ADR-0046 / STORY-050 delivers smart events to Companion with product actions.
+
+## v2.3.0 — Forecasts and seasonality
+
+ADR-0047 / STORY-051 distinguishes observed trends from repeated seasonality.

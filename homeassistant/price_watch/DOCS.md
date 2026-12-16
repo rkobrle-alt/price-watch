@@ -1,5 +1,32 @@
 # Price Watch Home Assistant App
 
+## Předpověď cen a sezónnost v2.3
+
+V dashboardu vyberte **Graf, odhad a cíl**. Stejný odhad minima se při
+dostatku dat objeví i v HTML e-mailu. Výhled nezmění bodové hodnocení,
+odesílání upozornění ani rozpočet. Aplikace vše počítá lokálně.
+
+- **Minimum do 7 dní** zahrnuje dnešní cenu a dalších sedm dní. Z posledních
+  12 týdenních úseků vezmeme medián poměrů minima k výchozí ceně a použijeme
+  ho na dnešní cenu. Potřebujeme nejméně čtyři celé úseky, deset měření
+  v různých dnech za posledních 14 dní a kladnou cenu dostupného výrobku
+  ověřenou v poslední hodině. Neúplné úseky vynecháváme.
+- **Jistota** je orientační. Střední znamená aspoň osm úplných úseků
+  a rozpětí poměrů nejvýše 15 procentních bodů. Jinak je nízká. Ojedinělé
+  slevy medián nemusí zachytit, proto ukazujeme i četnost a velikost poklesů.
+- **Akce** začíná poklesem o alespoň 10 % mezi sousedními dny. Končí návratem
+  nad 90 % výchozí ceny. Mezery měření přeruší sledování. Typické trvání
+  a minimum vycházejí alespoň ze dvou dokončených akcí za posledních 180 dní.
+  Období dalšího zlevnění ukážeme při nejméně třech začátcích, pravidelných
+  odstupech s odchylkou nejvýše čtvrtiny mediánu a dostatečném pokrytí.
+  Pokud celé období začátku připadá na příští týden, odhad snížíme nejvýše
+  na typické minimum akcí a jistotu označíme jako nízkou.
+- **Sezónnost** ukazuje až 12 měsíčních mediánů s počty měření. Den v týdnu
+  zvýrazníme, pokud na něj připadnou nejméně tři čtvrtiny ze čtyř nebo více
+  začátků akcí. Levnější měsíc musí být aspoň 10 % pod mediánem měsíčních
+  cen ve dvou různých letech. Každý takový rok vyžaduje alespoň deset měsíců
+  s nejméně 15 pozorovanými dny. Kratší historie pro roční závěr nestačí.
+
 ## Mobilní upozornění v2.2
 
 Nainstalujte Home Assistant Companion a povolte oznámení. V nastavení

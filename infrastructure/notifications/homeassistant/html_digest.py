@@ -85,6 +85,14 @@ def _card(product: Product, evidence: PriceHistoryAssessment | None,
             detail.append("Min. za 90 dní " + _money(evidence.minimum_90))
         observed = evidence.observed_at.astimezone(ZoneInfo("Europe/Prague"))
         detail.append(f"Poslední kontrola {observed:%d. %m. %H:%M}")
+        outlook = evidence.outlook
+        if outlook and outlook.low is not None:
+            low = _money(Money(outlook.low, product.currency))
+            detail.append(f"Odhad minima do 7 dní včetně dneška {low} (jistota {outlook.confidence})")
+            detail.append(f"Pokles v {outlook.cheaper_weeks} z {outlook.weeks} minulých týdnů")
+        if outlook and outlook.window:
+            first, last = outlook.window
+            detail.append(f"Možné zlevnění {first:%d. %m. %Y} – {last:%d. %m. %Y}")
     shop = f'<a href="{link}" style="color:#13604a;font-weight:bold">Zobrazit na Lidl.cz →</a>' if link else ""
     return f"""
     <tr><td style="padding:0 0 14px">

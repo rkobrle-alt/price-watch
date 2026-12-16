@@ -6,6 +6,7 @@ from decimal import Decimal
 from enum import Enum
 
 from core.domain import Money, ProductId
+from core.forecasting import Outlook
 
 
 class PriceValueRating(str, Enum):
@@ -40,6 +41,7 @@ class PriceHistoryAssessment:
     last_price_drop_on: date | None
     rating: PriceValueRating
     days_at_or_below: int | None = None
+    outlook: Outlook | None = None
 
     def __post_init__(self) -> None:
         """Validate identities, units, sample counts and evidence types."""
@@ -51,6 +53,8 @@ class PriceHistoryAssessment:
             raise TypeError("rating must be a PriceValueRating")
         _validate_timestamp(self.observed_at)
         _validate_timestamp(self.assessed_at)
+        if self.outlook is not None and not isinstance(self.outlook, Outlook):
+            raise TypeError("outlook must be an Outlook")
         count = self.days_at_or_below
         if count is not None and (type(count) is not int or not 0 <= count <= self.prior_days):
             raise ValueError("invalid frequency count")

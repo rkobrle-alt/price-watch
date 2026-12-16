@@ -20,6 +20,8 @@ def test_catalog_and_html_parity_and_expiration(tmp_path):
         store.save(item)
     row = dashboard.catalog(NOW)["items"][0]
     assert row["score"] == 90
+    outlook = dashboard.history(row["id"], NOW)["outlook"]
+    assert outlook["low"] is None and outlook["months"][-1][2] == 8
     assert dashboard.catalog(NOW)["items"][0] == row
     a = PriceHistoryEngine(PRAGUE).assess(current, prior_days(), NOW)
     d = DailyDiscountDigest(NOW.date(), NOW, (current.product,), "Text", price_assessments=(a,))

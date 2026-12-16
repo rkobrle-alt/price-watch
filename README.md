@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.3 adds a [seven-day price outlook and seasonality](homeassistant/price_watch/DOCS.md)
+based on observed daily closes.
+
 Version 2.2 adds [Companion push notifications](homeassistant/price_watch/DOCS.md)
 with product links and one-use watch and hide actions.
 

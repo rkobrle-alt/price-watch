@@ -7,6 +7,7 @@ from itertools import chain
 from statistics import median
 
 from core.domain import Money
+from core.forecasting import forecast
 from core.pricing.model import PriceHistoryAssessment, PriceValueRating as Rating, _validate_timestamp
 from core.state import StateSnapshot
 
@@ -75,6 +76,7 @@ class PriceHistoryEngine:
             None if minimum_90 is None else Money(minimum_90, current.product.currency),
             usual, saving, last_drop, rating,
             sum(amount <= current_amount for amount in prior),
+            forecast({d: v[1] for d, v in closes.items()}, today, fresh),
         )
 
 

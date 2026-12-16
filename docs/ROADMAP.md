@@ -597,3 +597,7 @@ ADR-0045 / STORY-049 adds shopping plans, monthly budgets and recorded savings.
 ## v2.2.0 — Mobile alerts
 
 ADR-0046 / STORY-050 adds actionable price notifications on selected phones.
+
+## v2.3.0 — Forecasts and seasonality
+
+ADR-0047 / STORY-051 adds a weekly outlook and recurring discount evidence.

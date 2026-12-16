@@ -218,3 +218,6 @@ monthly spend. No extra HA permissions or catalog database migration.
 ADR-0046 adds opt-in Companion services and a filtered REST stream in
 Infrastructure. The process owns the listener lifetime. Only the existing
 dashboard preference boundary applies issued mobile choices.
+
+ADR-0047 shares a Core price outlook between the dashboard and HTML
+adapter. No additional queries for the daily digest or external services.

@@ -1,3 +1,9 @@
+# 2.3.0
+
+- Estimate the weekly minimum with evidence thresholds and confidence labels.
+- Show observed discount cycles, monthly medians and recurring calendar patterns.
+- Include supported forecasts in HTML email without changing alert decisions.
+
 # 2.2.0
 
 - Add optional Companion push for reached targets and exceptional discounts.

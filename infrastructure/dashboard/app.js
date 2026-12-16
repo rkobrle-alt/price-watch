@@ -237,7 +237,7 @@ function card(p, index) {
     );
     const actions = el("div", "", "actions");
     actions.append(
-        button("Graf a cílová cena", () => detail(p), "primary"),
+        button("Graf, odhad a cíl", () => detail(p), "primary"),
         button(p.hidden ? "Vrátit" : "Skrýt", () =>
             edit(p, "hidden", !p.hidden),
         ),
@@ -324,6 +324,61 @@ async function detail(p) {
         if (active === p) $("chart").textContent = e.message;
     }
 }
+function showOutlook(box, f, currency, rating) {
+    const pane = el("section", "", "outlook");
+    const format = n => money(n, currency);
+    const day = value => new Date(value + "T12:00:00").toLocaleDateString("cs-CZ");
+    const months = ["leden","únor","březen","duben","květen","červen","červenec","srpen","září","říjen","listopad","prosinec"];
+    const weekdays = ["pondělí","úterý","středa","čtvrtek","pátek","sobota","neděle"];
+    pane.append(el("h3", "Cenový výhled na 7 dní"));
+    if (f.low != null) {
+        const line = el("div", "", "line");
+        line.append(el("strong", format(f.low), "price"), el("span", "Jistota · " + f.confidence, "tag"));
+        pane.append(line, el("div", "Odhad minima včetně dnešní ceny", "muted"));
+        const fall = f.typical_fall == null ? "" : " Při zlevnění byl typický pokles " +
+            Number(f.typical_fall).toLocaleString("cs-CZ") + " %.";
+        pane.append(el("p", "Cena klesla v " + f.cheaper_weeks + " z " + f.weeks + " sledovaných týdnů." + fall));
+    } else {
+        pane.append(el("p", rating === "unverified" ? "Pro odhad chybí dostupná cena ověřená v poslední hodině." :
+            "Čekáme na dostatek údajů. Potřebujeme 4 úplné týdny a ceny alespoň z 10 posledních 14 dní."));
+    }
+    if (f.window) {
+        pane.append(el("strong", "Možné zlevnění " + f.window.map(day).join(" – ")));
+    } else {
+        pane.append(el("div", "Termín příštího zlevnění nelze spolehlivě určit.", "muted"));
+    }
+    const stats = ["Za posledních 180 dní zachyceno " + f.drops + " poklesů o alespoň 10 %"];
+    if (f.interval) stats.push("typický odstup ve dnech " + f.interval);
+    if (f.duration) stats.push("typická délka akce ve dnech " + f.duration);
+    if (f.typical_low != null) stats.push("typické minimum akce " + format(f.typical_low));
+    pane.append(el("p", stats.join(" · ") + ".", "muted"));
+    const season = el("details");
+    season.open = true;
+    season.append(el("summary", "Sezónnost a měsíční ceny"));
+    if (f.weekday != null) season.append(el("p", "Nejčastější den zlevnění · " + weekdays[f.weekday]));
+    season.append(el("p", f.seasonal.length ?
+        "Opakovaně levnější měsíce · " + f.seasonal.map(m => months[m-1]).join(", ") :
+        f.years < 2 ? "Pro roční sezónnost potřebujeme alespoň dva dostatečně pokryté roky." :
+        "V historii se žádný levnější měsíc pravidelně neopakuje."));
+    if (f.months.length) {
+        season.append(el("p", "Medián denních cen a počet dní s měřením", "muted"));
+        const peak = Math.max(...f.months.map(m => +m[1]));
+        for (const [period, value, count] of f.months) {
+            const row = el("div","","monthRow");
+            const bar = el("progress");
+            bar.max = peak;
+            bar.value = value;
+            bar.setAttribute("aria-label", "Medián " + period);
+            row.append(el("span", period.split("-").reverse().join("/")), bar,
+                el("strong", format(value)), el("span", count + " d", "muted"));
+            season.append(row);
+        }
+    }
+    const method = el("details");
+    method.append(el("summary", "Jak odhad vzniká?"),
+        el("p", "Porovnáváme začátek a nejnižší cenu během dalších sedmi dní za posledních 12 týdnů. Týdny s mezerami vynecháváme. Medián poměrů vztáhneme k dnešní ceně. Pokud celé odhadované období začátku akce spadá do příštích sedmi dní, zohledníme i obvyklé minimum akcí. Jistota vychází z počtu a rozptylu pozorování. Skutečná cena se může lišit."));
+    box.append(pane, season, method);
+}
 function chart(p, h) {
     const box = $("chart"),
         pts = h.points,
@@ -336,7 +391,9 @@ function chart(p, h) {
             insufficient_history: "Krátká historie",
             unverified: "Neověřená cena",
         };
-    box.replaceChildren(el("h3", "Vývoj ceny · " + ratings[h.rating]));
+    box.replaceChildren();
+    if (h.outlook) showOutlook(box, h.outlook, p.currency, h.rating);
+    box.append(el("h3", "Vývoj ceny · " + ratings[h.rating]));
     if (!pts.length) {
         box.append(el("p", "Zatím chybí dostupné ceny."));
         return;
