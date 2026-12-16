@@ -213,3 +213,5 @@ ADR-0047 / STORY-051 distinguishes observed trends from repeated seasonality.
 ADR-0048 / STORY-052 exposes operational evidence and retry outcomes.
 
 STORY-053 aligns current offers with the external IDs used by discovery.
+
+STORY-054 combines evidence-based shopping advice and database care.

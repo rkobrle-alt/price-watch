@@ -1,3 +1,10 @@
+# 2.5.0
+
+- Compare verified shop labels against 30, 60 and 90 days of observed prices.
+- Watch restocks and all-time lows by SKU with email and Companion push.
+- Send a separate Sunday shopping digest for HTML digest subscribers.
+- Check, back up, archive and optimize SQLite without pruning live history.
+
 # 2.4.1
 
 - Show the latest variant per Lidl page across the dashboard, digest and diagnostics.

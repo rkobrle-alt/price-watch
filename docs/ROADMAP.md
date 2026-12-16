@@ -607,3 +607,6 @@ ADR-0047 / STORY-051 adds a weekly outlook and recurring discount evidence.
 ADR-0048 / STORY-052 adds bounded retries, anomaly detection and migration backups.
 
 2.4.1 — ADR-0049 / STORY-053 distinguishes current pages from past variants.
+
+2.5.0 — STORY-054 adds price comparisons, stock and record events,
+verified maintenance and a weekly shopping report.

@@ -247,6 +247,14 @@ function card(p, index) {
         ),
     );
     a.append(actions);
+    const watches = el("div", "", "pwWatches");
+    for (const [field, label] of [["stock", "Naskladnění"], ["record", "Minimum"]]) {
+        const toggle = button((p[field] ? "✓ " : "+ ") + label, () => edit(p, field, !p[field]));
+        toggle.setAttribute("aria-pressed", String(p[field]));
+        toggle.title = (p[field] ? "Vypnout" : "Zapnout") + " upozornění · " + label;
+        watches.append(toggle);
+    }
+    a.append(watches);
     if (ledger && p.currency === "CZK") {
         const listed = ledger.items[p.id];
         a.append(button(listed ? "✓ V seznamu · " + listed.qty + " ks" : "+ Na seznam",
@@ -383,6 +391,27 @@ function showOutlook(box, f, currency, rating) {
         el("p", "Porovnáváme začátek a nejnižší cenu během dalších sedmi dní za posledních 12 týdnů. Týdny s mezerami vynecháváme. Medián poměrů vztáhneme k dnešní ceně. Pokud celé odhadované období začátku akce spadá do příštích sedmi dní, zohledníme i obvyklé minimum akcí. Jistota vychází z počtu a rozptylu pozorování. Skutečná cena se může lišit."));
     box.append(pane, season, method);
 }
+function comparison(box, p, c) {
+    const panel = el("section", "", "outlook comparison");
+    const fmt = n => money(n, p.currency);
+    const pct = n => Number(n).toLocaleString("cs-CZ", {maximumFractionDigits:1}) + " %";
+    panel.append(el("h3", "Jak výhodná je cena?"));
+    if (c.caution) panel.append(el("strong", "Pozor, proti běžné ceně ušetříte méně, než naznačuje cenovka.", "priceWarning"));
+    panel.append(el("p", c.advertised ? "Přeškrtnutá cena Lidlu " + fmt(c.advertised) + " · sleva " + pct(c.declared)
+        : "Přeškrtnutou cenu Lidlu se nepodařilo ověřit.", "muted"));
+    for (const w of c.windows) {
+        const row = el("div", "", "comparisonRow");
+        const diff = w.saving == null ? "" : +w.saving < 0 ? " · dražší o " + pct(-w.saving) : " · úspora " + pct(w.saving);
+        row.append(el("span", w.days + " dní"), el("strong", w.usual == null ? "Málo dat" : fmt(w.usual) + diff));
+        row.title = w.count + " dní s dostupnou cenou";
+        panel.append(row);
+    }
+    panel.append(el("p", "Medián posledních dostupných cen jednotlivých dní před měřením. Potřebujeme alespoň 7 dní.", "muted"));
+    if (c.minimum != null) panel.append(el("strong", "Minimum od začátku sledování · " + fmt(c.minimum)));
+    if (!p.available || c.returned) panel.append(el("p", (p.available ? "Poslední výpadek" : "Zatím nedostupné") +
+        " · " + Math.floor(c.minutes / 60) + " h " + c.minutes % 60 + " min podle kontrol"));
+    box.append(panel);
+}
 function chart(p, h) {
     const box = $("chart"),
         pts = h.points,
@@ -396,6 +425,7 @@ function chart(p, h) {
             unverified: "Neověřená cena",
         };
     box.replaceChildren();
+    if (h.comparison) comparison(box, p, h.comparison);
     if (h.outlook) showOutlook(box, h.outlook, p.currency, h.rating);
     box.append(el("h3", "Vývoj ceny · " + ratings[h.rating]));
     if (!pts.length) {
@@ -557,6 +587,16 @@ async function diagnostics() {
             reportRows(box, [["Stav",deliveryLabels[s.digest] || s.digest],
                 ["Poslední přijetí službou HA",s.last_accepted && date(s.last_accepted)]]);
             box.append(el("p","Přijetí službou nepotvrzuje doručení do schránky.","muted"));
+            if (s.care) {
+                const c = s.care;
+                const mb = n => n == null ? "—" : (n / 1048576).toLocaleString("cs-CZ", {maximumFractionDigits:2}) + " MiB";
+                box.append(el("h3","Údržba databáze"));
+                reportRows(box, [
+                    ["Kontrola a záloha", ({ok:"Ověřeno",space:"Chybí volné místo",error:"Selhání údržby"})[c.status]],
+                    ["Poslední údržba",c.at && date(c.at)], ["Velikost",mb(c.size)],
+                    ["Změna od minulé údržby",mb(c.growth)], ["Záznamy v archivu",c.archived],
+                    ["Týdenní přehled",({waiting:"Čeká na neděli",accepted:"Přijato službou HA",error:"Chyba přípravy",uncertain:"Nejisté odeslání"})[s.weekly]]]);
+            }
             const previous = el("details");
             previous.append(el("summary","Historie kontrol · " + history.length));
             reportRows(previous, history.map(r=>[date(r.checked_at),

@@ -1,5 +1,8 @@
 # Price Watch
 
+Use Naskladnění and Minimum on each card. Open the chart for historical
+comparisons and Diagnostika for database care. See DOCS.md for weekly mail.
+
 Open Diagnostika to inspect recent checks, stale prices, image failures,
 digest status and automatic recovery. See DOCS.md for thresholds.
 

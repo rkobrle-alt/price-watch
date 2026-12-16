@@ -1,6 +1,7 @@
 """Catalog projection and atomic per-field preferences shared with daily preparation."""
 
 import json
+import logging
 import re
 import sqlite3
 from contextlib import closing
@@ -15,20 +16,24 @@ from zoneinfo import ZoneInfo
 from core.advice import recommend
 from core.domain import Currency, Money, ProductId
 from core.pricing import PriceHistoryEngine
+from core.shopping import compare_prices
 from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
 from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource, SqliteStateStore
 from infrastructure.providers.lidl import LidlWatchPreferenceSource
 from infrastructure.dashboard.shopping import _Shopping
+from infrastructure.dashboard.weekly import _scheduled
 from infrastructure.dashboard.diagnostics import _Diagnostics
 
 
 class Dashboard:
     """Expose the shared catalog and resolve edits without restarting the monitor."""
 
-    def __init__(self, path: Path, reader: LatestSnapshotReader, base: LidlWatchPreferenceSource) -> None:
+    def __init__(self, path: Path, reader: LatestSnapshotReader, base: LidlWatchPreferenceSource,
+                 weekly_entity: str | None = None) -> None:
         """Bind existing stores without touching disk at composition time."""
         self.path = path
+        self.weekly_entity = weekly_entity
         self.reader = reader
         self.base = base
         self.file = path.with_name("dashboard-watch.json")
@@ -38,6 +43,35 @@ class Dashboard:
         self.diagnostics = _Diagnostics(path)
         self._scores = {}
         self._score_lock = RLock()
+
+    def scheduled(self, now, client):
+        """Run independent care and weekly delivery after normal processing."""
+        _scheduled(self, now, client, self.weekly_entity)
+
+    def capture_label(self, product, amount):
+        """Store only explicit shop labels, bound to one exact observation."""
+        if amount is None:
+            return
+        file = self.path.parent / "labels" / str(product.id.value)
+        try:
+            file.parent.mkdir(exist_ok=True)
+            temp = file.with_suffix(".tmp")
+            temp.write_text(json.dumps([product.created_at.isoformat(), str(amount)]), "utf8")
+            temp.replace(file)
+        except OSError:
+            logging.warning("Could not save shop price label")
+
+    def watches(self, snapshots, policy):
+        """Default both watches to favorite status unless explicitly overridden."""
+        with self.lock:
+            edits = self._read()
+        flags = {}
+        for s in snapshots:
+            rule = policy.preference(s.product)
+            default = bool(rule and rule.favorite)
+            fields = edits.get(str(s.product.id.value), {})
+            flags[s.product.id] = {k: fields.get(k, default) for k in ("stock", "record")}
+        return flags
 
     def _read(self) -> dict:
         return json.loads(self.file.read_text("utf8")) if self.file.exists() else {}
@@ -90,7 +124,7 @@ class Dashboard:
                 if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,9}(?:[.][0-9]{1,2})?", value):
                     raise ValueError
                 value = [value, snapshot.product.currency.value]
-        elif field not in ("favorite", "hidden", "reset") or not isinstance(value, bool):
+        elif field not in ("favorite", "hidden", "reset", "stock", "record") or not isinstance(value, bool):
             raise ValueError
         with self.lock:
             edits = self._read()
@@ -137,6 +171,7 @@ class Dashboard:
         snapshots = self.reader.latest_snapshots()
         policy = DigestWatchPolicy(self.resolve(snapshots))
         opening = self._opening(now)
+        watches = self.watches(snapshots, policy)
         advice = self._advice(snapshots, now)
         items = []
         for s in snapshots:
@@ -154,6 +189,7 @@ class Dashboard:
                 reference=str(p.original_price.amount) if p.original_price else None,
                 observed=s.timestamp.isoformat(), categories=policy.categories(p),
                 favorite=bool(rule and rule.favorite), hidden=bool(rule and rule.hidden),
+                **watches[p.id],
                 target=str(target.amount) if target else None,
                 targetCurrency=target.currency.value if target else currency,
                 status=policy.target_status(p, s.timestamp, now).value,
@@ -172,7 +208,17 @@ class Dashboard:
         for s in sorted(history, key=lambda x: x.timestamp.astimezone(UTC)):
             if s.timestamp <= now and s.product.availability and s.product.currency == last.product.currency:
                 points[s.timestamp.astimezone(self.zone).date().isoformat()] = str(s.product.current_price.amount)
+        label = self.path.parent / "labels" / key
+        advertised = None
+        if label.exists():
+            at, value = json.loads(label.read_text("utf8"))
+            if at == last.product.created_at.isoformat():
+                advertised = Decimal(value)
+        samples = sorted((s.timestamp, s.product.current_price.amount, s.product.availability)
+                         for s in history if s.product.currency == last.product.currency and s.timestamp <= now)
+        comparison = compare_prices(samples, self.zone, advertised) if samples else None
         return dict(points=list(points.items()), rating=assessment.rating.value,
+                    comparison=json.loads(json.dumps(comparison, default=str)),
                     outlook=json.loads(json.dumps(asdict(assessment.outlook), default=str)),
                     minimum=str(assessment.minimum_90.amount) if assessment.minimum_90 else None,
                     usual=str(assessment.usual_price.amount) if assessment.usual_price else None)

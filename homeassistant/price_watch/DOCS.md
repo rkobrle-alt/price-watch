@@ -1,5 +1,41 @@
 # Price Watch Home Assistant App
 
+## Nákupní asistent v2.5
+
+Na kartě produktu zapněte **Naskladnění** nebo **Minimum**. U oblíbených
+produktů jsou obě volby zapnuté automaticky, dokud je jednotlivě nezměníte.
+Obnovení výchozích voleb odstraní i tyto změny. Skryté produkty neupozorňují.
+S aktivními chytrými upozorněními dostanete e-mail a na nastavená zařízení
+také mobilní zprávu po zjištění změny. Souběžné důvody spojujeme do jedné
+zprávy. Čas výpadku odhadujeme od prvního pozorování nedostupnosti.
+Rekord vyžaduje cenu přísně pod všemi dříve pozorovanými dostupnými cenami
+stejné varianty a měny a nejméně sedm předchozích dní s cenou.
+
+V **Graf, odhad a cíl** porovnáváme cenu s mediánem posledních dostupných
+cen jednotlivých dní za 30, 60 a 90 dní před měřením. Pro každé období
+vyžadujeme nejméně sedm dní s cenou. Slevu z cenovky počítáme jen z ověřené
+přeškrtnuté ceny v hlavní nabídce Lidlu v Kč. Starší měření tento údaj
+nemají. Pokud sleva z cenovky překonává úsporu proti 90dennímu mediánu
+alespoň o 10 procentních bodů, zobrazí se upozornění. Rozdíl sám o sobě
+nedokazuje klamání zákazníků.
+
+Při zapnutém denním HTML přehledu přijde každou neděli v prvním cyklu
+od 8.00 pražského času také **týdenní nákupní přehled** na stejnou adresu.
+Zahrnuje aktuální nabídky v Kč ověřené během 24 hodin, srovnání s první
+dostupnou cenou týdne, nové rekordy, návraty a oblíbené položky. Doporučení
+koupit vyžaduje úsporu alespoň 15 % proti 90dennímu mediánu. Skutečné
+úspory počítáme jen ze zadaných nákupů s uloženou srovnávací cenou za
+posledních sedm kalendářních dní. Nejistá odeslání automaticky neopakujeme.
+
+Při prvním cyklu a poté každých sedm dní vytvoří Price Watch v adresáři
+`/data/automatic-care` ověřenou kopii databáze `catalog.sqlite3` a komprimovaný
+archiv pozorování starších než 90 dní `history.jsonl.gz`. Každý soubor
+nahrazuje pouze svou předchozí automatickou kopii. Následuje optimalizace
+SQLite. Živá historie zůstává úplná a databáze může dále růst. Při méně
+než trojnásobku velikosti databáze plus 128 MiB volného místa se údržba
+odloží. Velikost, změnu od poslední údržby a stav najdete v **Diagnostice**.
+Kopie v úložišti aplikace nechrání před ztrátou celého zařízení.
+
 ## Diagnostika a automatická obnova v2.4
 
 V dashboardu otevřete **Diagnostika**. Zobrazí posledních 12 cyklů včetně

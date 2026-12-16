@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable
 from datetime import datetime
+from decimal import Decimal
 from typing import cast
 from urllib.parse import urlparse
 from uuid import NAMESPACE_URL, uuid5
@@ -38,6 +39,7 @@ class LidlParksideProvider:
         product_urls: tuple[str, ...],
         http_client: TextHttpClient,
         clock: Callable[[], datetime],
+        capture_label: Callable | None = None,
     ) -> None:
         """Configure explicit product URLs and injected side-effect providers."""
         self._product_urls = _validate_product_urls(product_urls)
@@ -47,6 +49,7 @@ class LidlParksideProvider:
             raise TypeError("clock must be callable")
         self._http_client = cast(TextHttpClient, http_client)
         self._clock = clock
+        self._capture_label = capture_label
 
     def fetch(self) -> FetchResult:
         """Retrieve configured products and report supported partial failures."""
@@ -58,6 +61,8 @@ class LidlParksideProvider:
             try:
                 html = self._http_client.get(url)
                 products.append(parse_lidl_product(html, url, self.id, started_at))
+                if self._capture_label and products[-1].currency.value == "CZK":
+                    self._capture_label(products[-1], _label(html, products[-1].current_price.amount))
             except HttpResourceNotFoundError as error:
                 errors.append(ProviderProductNotFoundError(f"{url}: {error}", url))
             except HttpClientError as error:
@@ -83,6 +88,20 @@ class LidlParksideProvider:
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("clock must return a timezone-aware datetime")
         return value
+
+
+def _label(html, amount):
+    # Only the main buy box, never crossed prices from suggested products.
+    block = html.partition('class="buybox-one__price"')[2][:5000]
+    before, _, after = block.partition('class="ods-price__value"')
+    price = r"\s*([0-9]+(?:,[0-9]{1,2})?)\s*Kč\s*<"
+    old = re.search(r"<s\b[^>]*>" + price, before)
+    current = re.match(r"[^>]*>" + price, after)
+    if old and current and Decimal(current[1].replace(",", ".")) == amount:
+        previous = Decimal(old[1].replace(",", "."))
+        if previous > amount:
+            return previous
+    return None
 
 
 def _validate_product_urls(product_urls: tuple[str, ...]) -> tuple[str, ...]:

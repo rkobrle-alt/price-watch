@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.5 adds [shopping insights](homeassistant/price_watch/DOCS.md),
+stock and record watches, weekly shopping mail and verified SQLite care.
+
 Version 2.4 adds [diagnostics and recovery](homeassistant/price_watch/DOCS.md)
 with bounded retries, catalog anomaly notices and checked migration backups.
 

@@ -441,3 +441,10 @@ a {
     .switcher button {font-size:12px;padding:9px 8px}
     .diagRow {font-size:13px}
 }
+.pwWatches {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pwWatches button {font-size:13px;flex:1 1 auto;padding:8px;border:1px solid #79988d}
+.pwWatches button[aria-pressed=true] {background:#155642;color:#fff}
+.comparisonRow {display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #80968e55}
+.comparisonRow strong {text-align:right}
+.priceWarning {display:block;padding:10px;border-radius:8px;background:#ffe5bd;color:#813602}
+.comparison {margin-bottom:16px}

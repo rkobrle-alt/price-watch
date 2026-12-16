@@ -109,7 +109,8 @@ class _Diagnostics:
             stats[field] = state.get(field)
         warning = (layout or stats["abnormal"] or stats["discovery_error"] or not published
                    or stats["health"] != "ok" or stats["queued"] or stats["exhausted"])
-        stats["status"] = "warning" if warning else "ok"
+        stats["status"] = "warning" if (warning or stats.get("care", {}).get("status", "ok") != "ok"
+                                         or stats.get("weekly") in ("error", "uncertain")) else "ok"
         issue = "catalog" if stats["abnormal"] else "layout" if layout else None
         if issue != state.get("notice"):
             try:

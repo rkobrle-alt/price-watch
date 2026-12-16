@@ -201,7 +201,9 @@ class _LidlCatalogBatchSynchronizer:
         page_tracker: ProductPageTracker | None = None,
         smart_alerts: SmartAlerts | None = None,
         observe_batch: Callable | None = None,
+        capture_label: Callable | None = None,
     ) -> None:
+        self._capture_label = capture_label
         self._page_tracker = page_tracker
         self._smart_alerts = smart_alerts
         self._observe_batch = observe_batch
@@ -228,6 +230,7 @@ class _LidlCatalogBatchSynchronizer:
             tuple(reference.url for reference in references),
             self._http_client,
             self._clock,
+            self._capture_label,
         )
         workflow = SynchronizationWorkflow(
             providers=(provider,),
@@ -376,7 +379,8 @@ def _compose_catalog(
     page_store = SqliteMissingProductPageStore(catalog_config.database_file)
     snapshot_reader = PageAwareSnapshotReader(state_store, page_store, LidlParksideCatalog.page_key)
     dashboard = Dashboard(catalog_config.database_file, snapshot_reader,
-                          watch_source or _PersonalWatchOptions().source())
+                          watch_source or _PersonalWatchOptions().source(),
+                          notify_entity if daily_digest_config and daily_digest_html else None)
     alerts = None
     mobile = None
     if smart_alerts_enabled:
@@ -408,6 +412,7 @@ def _compose_catalog(
         ProductPageTracker(page_store),
         smart_alerts=alerts,
         observe_batch=dashboard.diagnostics.observe,
+        capture_label=dashboard.capture_label,
     )
     catalog_workflow = CatalogMonitoringWorkflow(
         catalog,

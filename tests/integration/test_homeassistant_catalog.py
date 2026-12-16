@@ -281,9 +281,11 @@ def test_catalog_alerts_once_for_repeated_twenty_percent_price(
     ] == [0, 0, 1]
 
 
+@pytest.mark.parametrize("sunday", [False, True])
 def test_daily_digest_sends_once_after_local_time_across_recomposition(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    sunday: bool,
 ) -> None:
     _SingleCatalog.calls = 0
     text_client = _DigestChangingTextClient()
@@ -324,10 +326,12 @@ def test_daily_digest_sends_once_after_local_time_across_recomposition(
     }
     outputs: list[RecordingStream] = []
 
+    options["daily_digest_html"] = sunday
+    day = 9 if sunday else 8
     for timestamp in (
-        datetime(2026, 8, 8, 5, 0, tzinfo=UTC),
-        datetime(2026, 8, 8, 6, 0, tzinfo=UTC),
-        datetime(2026, 8, 8, 7, 0, tzinfo=UTC),
+        datetime(2026, 8, day, 5, 0, tzinfo=UTC),
+        datetime(2026, 8, day, 6, 0, tzinfo=UTC),
+        datetime(2026, 8, day, 7, 0, tzinfo=UTC),
     ):
         stdout = RecordingStream()
         outputs.append(stdout)
@@ -343,6 +347,15 @@ def test_daily_digest_sends_once_after_local_time_across_recomposition(
             max_cycles=1,
         ) == 0
 
+    if sunday:
+        messages = [json.loads(request.data) for request, _ in opener.requests
+                    if "/services/smtp/send_message" in request.full_url]
+        assert len(messages) == 2
+        assert messages[0]["title"] == "Parkside Daily Digest"
+        assert "Týdenní nákupní přehled" in messages[1]["title"]
+        assert all(m["html"] for m in messages)
+        assert "digest_status=already_sent" in outputs[2].text
+        return
     notification_payloads = [
         json.loads(request.data)
         for request, _ in opener.requests

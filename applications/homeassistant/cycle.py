@@ -207,6 +207,7 @@ def execute_catalog_cycle(
     )
     status_published = status_published and operational_published
     if diagnostics is not None and composition.diagnostic_client is not None:
+        composition.dashboard.scheduled(timestamp, composition.diagnostic_client)
         diagnostic_ok = diagnostics.finish(
             composition.diagnostic_client, VERSION, operational_result.state,
             digest_result.status.value if digest_result else "disabled", status_published,
