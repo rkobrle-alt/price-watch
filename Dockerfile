@@ -12,7 +12,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir "tzdata==2026.3"
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-ces \
+    && tesseract --list-langs | grep -qx ces \
+    && pip install --no-cache-dir "tzdata==2026.3"
 
 COPY applications /app/applications
 COPY core /app/core

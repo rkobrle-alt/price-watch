@@ -1,3 +1,9 @@
+# 3.3.0
+
+- Lokální rozpoznání českých účtenek z fotografie a import textu.
+- Přiřazení výrobků, kontrola celkové částky a ochrana před dvojím zápisem.
+- Po potvrzení se aktualizují nákupy, čerpání rozpočtu a nákupní seznam.
+
 # 3.2.2
 
 - Require the Parkside brand at the start of sitemap product slugs.

@@ -78,6 +78,8 @@ async function request(path, body) {
               }
             : { cache: "no-store" },
     );
+    if (r.status === 409 && body?.action === "receipt")
+        throw Error("Účtenka již byla uložena nebo se evidence změnila. Obnovte nákupy. U dvou stejných nákupů vyplňte číslo účtenky.");
     if (r.status === 409) throw Error("Nákupy se mezitím změnily. Obnov stránku a zkontroluj záznamy.");
     if (r.status === 400 && path === "shopping") throw Error("Zkontrolujte datum, částku a počet kusů. Nákup nelze uložit.");
     if (!r.ok) throw Error("Požadavek se nezdařil. Zkus to znovu.");

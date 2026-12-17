@@ -624,3 +624,5 @@ verified maintenance and a weekly shopping report.
 3.1.0 — STORY-060 adds timing, delivered prices, equipment and savings insights.
 
 3.2.0 — STORY-061 compares four stores and handles independent outages.
+
+3.3.0 — STORY-062 reads Czech receipts and records purchases in one operation.

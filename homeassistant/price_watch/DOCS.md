@@ -1,5 +1,13 @@
 # Price Watch Home Assistant App
 
+## Skenování účtenek
+
+V části **Moje nákupy → Naskenovat účtenku** vyfoťte českou účtenku, vyberte obrázek nebo vložte text. Rozpoznání probíhá přímo v doplňku. Fotografie ani celý text účtenky se do evidence neukládají.
+
+Zkontrolujte obchod, datum, položky, přiřazení výrobků a celkovou částku v Kč. U váženého zboží použijte jeden řádek za výslednou cenu. Samostatné slevy započítejte do cen položek. Po shodě součtu s účtenkou zvolte **Potvrdit a zapsat nákup**. Aplikace zapíše všechny položky najednou a odebere zakoupené výrobky ze seznamu. Nepřiřazené položky se započítají do výdajů bez odhadu úspory.
+
+Při opakovaném importu aplikace kontroluje duplicity. Pro dva shodné nákupy ve stejném obchodě a dni vyplňte rozdílná čísla účtenek.
+
 ## Ověření značky při výběru produktů
 
 Při automatickém načítání mapy Lidlu vybírá Price Watch adresy, ve kterých je prvním slovem názvu za `/p/` značka Parkside. Pravidlo platí i pro dříve nalezené adresy s motivem Parkside a jejich čekající kontroly. Historie cen zůstává zachována.

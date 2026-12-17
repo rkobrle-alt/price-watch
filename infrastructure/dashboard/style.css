@@ -496,3 +496,14 @@ a {
 #storeFilters:not([hidden]) {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
 #storeFilters select {max-width:100%}
 #belowLidl {width:auto;accent-color:#147457}
+#scanner summary {font-weight:700;font-size:18px}
+#scanner label {display:block;font-size:14px;margin:9px 0}
+#scanner input:not([hidden]),#scanner select,#scanText {display:block;width:100%;min-width:0;margin:5px 0}
+#scanText {padding:12px;border:1px solid #809688;border-radius:12px;background:inherit;color:inherit;box-sizing:border-box}
+#receiptPreview {max-height:300px;max-width:100%;margin:12px auto}
+#scanner button {margin:5px 0;white-space:normal}
+#scanLines fieldset {border:1px solid #849d9166;border-radius:12px;padding:12px;min-width:0;margin:12px 0}
+.scanFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
+#scanStatus,#scanSum {font-weight:650}
+#scanner select {text-overflow:ellipsis}
+#scanner [hidden] {display:none}

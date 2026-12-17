@@ -8,6 +8,7 @@
         <script defer src="shopping.js"></script>
         <script defer src="advisor.js"></script>
         <script defer src="app.js"></script>
+        <script defer src="receipt.js"></script>
     </head>
     <body>
         <main>
@@ -75,6 +76,36 @@
                     <select id="month" aria-label="Měsíc nákupů"></select></div>
                     <div id="balance"></div>
                 </div>
+                <details id="scanner" class="sheet">
+                    <summary>Naskenovat účtenku</summary>
+                    <p class="muted">Vyfoťte rovnou, dobře osvětlenou účtenku v Kč. Zpracování probíhá v Home Assistantu. Fotografie se neukládá.</p>
+                    <div class="line">
+                        <button id="takePhoto" class="primary">Vyfotit účtenku</button>
+                        <button id="openPhoto">Vybrat obrázek</button>
+                    </div>
+                    <input type="file" id="camera" accept="image/*" capture="environment" hidden />
+                    <input type="file" id="fileReceipt" accept="image/*" hidden />
+                    <canvas id="receiptPreview" hidden></canvas>
+                    <label for="scanText">Rozpoznaný text nebo text z elektronické účtenky</label>
+                    <textarea id="scanText" rows="5" maxlength="30000" placeholder="Lidl&#10;17.12.2026&#10;Aku vrtačka 799,90&#10;Celkem 799,90"></textarea>
+                    <button id="parseReceipt">Rozpoznat položky z textu</button>
+                    <p role="status" id="scanStatus"></p>
+                    <form id="receiptForm" hidden>
+                        <div class="scanFields">
+                            <label>Obchod<input id="scanShop" required maxlength="160" /></label>
+                            <label>Datum nákupu<input type="date" id="scanDate" required /></label>
+                            <label>Číslo účtenky (volitelné)<input id="scanNumber" maxlength="80" /></label>
+                        </div>
+                        <h3>Kontrola položek</h3>
+                        <p class="muted">Ověřte přiřazení a částky za celý řádek po slevách. Nepřiřazené nákupy se uloží bez srovnání cen.</p>
+                        <div id="scanLines"></div>
+                        <button id="addLine" type="button">+ Přidat položku</button>
+                        <label>Celkem na účtence v Kč<input id="scanTotal" inputmode="decimal" required /></label>
+                        <p id="scanSum" aria-live="polite"></p>
+                        <button class="primary" id="saveReceipt">Potvrdit a zapsat nákup</button>
+                    </form>
+                    <button id="clearReceipt">Vymazat rozpracovanou účtenku</button>
+                </details>
                 <div class="sheet">
                     <form id="budget" class="line">
                         <label for="cap">Měsíční rozpočet v Kč</label>

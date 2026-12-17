@@ -11,9 +11,11 @@ from threading import Thread
 
 from core.state import StateStoreError
 from infrastructure.dashboard.catalog import Dashboard
+from infrastructure.dashboard.receipts import _scan
 
 _ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
            "/advisor.js": ("advisor.js", "text/javascript"),
+           "/receipt.js": ("receipt.js", "text/javascript"),
            "/style.css": ("style.css", "text/css"), "/shopping.js": ("shopping.js", "text/javascript")}
 
 
@@ -43,10 +45,16 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             if self.command == "POST":
                 size = int(self.headers.get("Content-Length", "0"))
-                payload = self.rfile.read(max(0, min(size, 1025)))
-                if (path not in ("/edit", "/shopping") or self.headers.get("X-Price-Watch") != "1"
-                        or self.headers.get_content_type() != "application/json" or not 0 < size <= 1024):
+                limit = {"/edit": 1024, "/shopping": 65536, "/scan": 3600004}.get(path, 0)
+                mime = "application/octet-stream" if path == "/scan" else "application/json"
+                if (self.headers.get("X-Price-Watch") != "1" or self.headers.get_content_type() != mime
+                        or not 0 < size <= limit):
+                    self.rfile.read(max(0, min(size, 1025)))
                     self._reply(403, {})
+                    return
+                payload = self.rfile.read(size)
+                if path == "/scan":
+                    self._reply(200, _scan(payload))
                     return
                 command = json.loads(payload)
                 if not isinstance(command, dict):

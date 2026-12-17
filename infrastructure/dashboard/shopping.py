@@ -1,5 +1,6 @@
 """Single installation shopping ledger with revision-checked atomic writes."""
 
+import hashlib
 import json
 import re
 from datetime import date, datetime, time
@@ -19,6 +20,12 @@ def _amount(raw):
     if not isinstance(raw, str) or not re.fullmatch(r"[0-9]{1,9}(?:[.][0-9]{1,2})?", raw):
         raise ValueError
     return str(Decimal(raw))
+
+
+def _label(raw):
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > 160 or not raw.isprintable():
+        raise ValueError
+    return " ".join(raw.split())
 
 
 class _Shopping:
@@ -57,6 +64,9 @@ class _Shopping:
         if not isinstance(key, str):
             raise ValueError
         items = state["items"]
+        if action == "receipt":
+            self._receipt(state, cmd, today)
+            return
         if action == "shipping":
             rates = {}
             for shop in ("lidl", "hometrio", "risesnu", "nejlevnejsizbozi"):
@@ -127,3 +137,33 @@ class _Shopping:
             baseline = str((evidence.usual_price.amount * qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
         state["entries"].append(dict(key=str(uuid4()), id=key, name=name, day=day.isoformat(),
             qty=qty, paid=paid, baseline=baseline, listed=items.pop(key, None)))
+
+    def _receipt(self, state, cmd, today):
+        shop = _label(cmd.get("shop"))
+        number = _label(cmd.get("number") or "-")
+        day = date.fromisoformat(cmd.get("day", ""))
+        rows = cmd.get("rows")
+        if not isinstance(rows, list) or not 1 <= len(rows) <= 60 or day > today or day.year < 2:
+            raise ValueError
+        total = Decimal(_amount(cmd.get("total")))
+        amounts = []
+        for row in rows:
+            if (not isinstance(row, dict) or type(row.get("qty")) is not int or not 1 <= row["qty"] <= 999
+                    or not isinstance(row.get("id"), str)):
+                raise ValueError
+            amounts.append(Decimal(_amount(row.get("paid"))))
+        if sum(amounts) != total or total <= 0:
+            raise ValueError
+        # Ignore OCR spelling differences and row order when detecting repeat scans.
+        identity = [shop.casefold(), day.isoformat(), number.casefold(), sorted(int(a*100) for a in amounts)]
+        fingerprint = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+        if any(e.get("receipt") == fingerprint for e in state["entries"]):
+            raise FileExistsError("duplicate receipt")
+        for row in rows:
+            if row["id"]:
+                self._apply(state, dict(action="buy", revision=state["revision"], day=day.isoformat(),
+                                        id=row["id"], qty=row["qty"], paid=row["paid"]), today)
+            else:
+                state["entries"].append(dict(key=str(uuid4()), id="", name=_label(row.get("name")),
+                    day=day.isoformat(), qty=row["qty"], paid=_amount(row["paid"]), baseline=None, listed=None))
+            state["entries"][-1].update(receipt=fingerprint, shop=shop)

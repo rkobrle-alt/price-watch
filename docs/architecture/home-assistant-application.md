@@ -248,3 +248,5 @@ ADR-0055 shares one browser calculation between the shopping list and assistant.
 ADR-0056 adds local tariffs, equipment, horizon estimates and savings summaries.
 
 ADR-0057 isolates retailer checks and passes source status to the cart.
+
+ADR-0058 adds an isolated local OCR operation and reviewed shopping imports.

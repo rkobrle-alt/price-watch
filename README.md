@@ -1,5 +1,9 @@
 # Price Watch Platform
 
+## Účtenky od verze 3.3
+
+V části **Moje nákupy** lze vyfotit účtenku a po kontrole zapsat celý nákup. [Návod pro Home Assistant](homeassistant/price_watch/DOCS.md).
+
 Version 3.2 compares Lidl.cz, Hometrio, Říše snů and Nejlevnější Zboží
 with independent source checks, store filters and per-order shipping.
 

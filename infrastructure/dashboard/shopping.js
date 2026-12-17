@@ -24,7 +24,7 @@ function shoppingPage(open, advisor = false) {
 async function changeShop(action, id, fields = {}) {
     if (busy || !ledger) return;
     busy = true;
-    const alert = $($("purchase").open ? "buyError" : "alert");
+    const alert = $(action === "receipt" ? "scanStatus" : $("purchase").open ? "buyError" : "alert");
     alert.textContent = "";
     try {
         ledger = await request("shopping", {action, id, revision:ledger.revision, ...fields});
@@ -32,13 +32,20 @@ async function changeShop(action, id, fields = {}) {
             $("purchase").close();
             displayMonths(fields.day.slice(0, 7));
         }
-        if (["buy","undo","budget"].includes(action)) {
+        if (action === "receipt") {
+            clearReceipt();
+            $("scanner").open = false;
+            displayMonths(fields.day.slice(0,7));
+            $("alert").textContent = "Účtenka je uložená. Aktualizuji doporučení…";
+        }
+        if (["buy","undo","budget","receipt"].includes(action)) {
             const updated = await request("catalog").catch(() => null);
             suggestions = updated?.recommendations ?? null;
         }
         renderShopping();
         render();
-        $("alert").textContent = action === "list" ? "Nákupní seznam uložen." : "Uloženo.";
+        $("alert").textContent = action === "receipt" ? "Účtenka uložena · počet položek " + fields.rows.length :
+            action === "list" ? "Nákupní seznam uložen." : "Uloženo.";
     } catch (e) {
         alert.textContent = e.message;
         alert.scrollIntoView({block:"nearest"});
@@ -135,9 +142,10 @@ function renderShopping() {
 function receipt(e) {
     const row = el("div","","sheet line");
     const info = el("div");
+    if (e.receipt) info.append(el("small","Účtenka · "+e.shop,"muted"));
     info.append(el("strong",e.name), el("div",e.day.split("-").reverse().join(". ") +
         " · " + e.qty + " ks · Zaplaceno " + amountLabel(e.paid),"muted"));
-    info.append(el("div", e.baseline == null ? "Chybí alespoň 7 dní cenové historie." :
+    info.append(el("div", !e.id ? "Mimo katalog · bez srovnání" : e.baseline == null ? "Chybí alespoň 7 dní cenové historie." :
         "Obvykle " + amountLabel(e.baseline) + " · Úspora " + czk(cents(e.baseline)-cents(e.paid)), "tag"));
     row.append(info, button("Stornovat", () => {
         if (confirm("Stornovat nákup „" + e.name + "“ za " + amountLabel(e.paid) + " a vrátit položku na seznam?"))
