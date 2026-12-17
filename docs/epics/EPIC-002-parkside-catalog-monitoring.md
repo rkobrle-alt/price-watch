@@ -223,3 +223,5 @@ STORY-056 identifies alternative products without changing SKU history.
 STORY-057 compares the same model across stores.
 
 STORY-058 adds explainable personal shopping recommendations.
+
+STORY-059 combines targets, store prices and spending into a daily plan.

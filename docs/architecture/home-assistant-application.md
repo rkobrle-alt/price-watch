@@ -242,3 +242,5 @@ matching. Dashboard reads the atomic cache without contacting stores.
 
 ADR-0054 shares a pure recommendation policy between the catalog projection
 and weekly digest. The shopping ledger remains the only purchase source.
+
+ADR-0055 shares one browser calculation between the shopping list and assistant.

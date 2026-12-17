@@ -618,3 +618,5 @@ verified maintenance and a weekly shopping report.
 2.8.0 — STORY-057 compares prices across Czech shops.
 
 2.9.0 — STORY-058 recommends related products using local purchases.
+
+3.0.0 — STORY-059 plans purchases across stores within the current budget.

@@ -1,5 +1,7 @@
 # Price Watch
 
+Open Asistent to see what to buy, defer or check against your monthly budget.
+
 Open Pro vás to see recommendations based on your recorded purchases.
 
 Open Porovnání obchodů to compare matching Czech listings, stock and prices.

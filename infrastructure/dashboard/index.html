@@ -32,6 +32,7 @@
             </header>
             <div class="switcher">
                 <button id="browse" aria-pressed="true">Nabídky</button>
+                <button id="advisor" aria-pressed="false" disabled>Asistent</button>
                 <button id="basket" aria-pressed="false">Moje nákupy</button>
                 <button id="diagnose" aria-haspopup="dialog">Diagnostika</button>
             </div>
@@ -42,6 +43,19 @@
                 <button id="reloadReport" class="primary">Načíst poslední stav</button>
             </dialog>
             <div id="alert" role="status"></div>
+            <section id="assistant" hidden>
+                <div class="hero">
+                    <div><small>NÁKUPNÍ ASISTENT</small><h1>Plán na dnešek</h1>
+                    <div id="planDate"></div></div>
+                    <div id="estimate" aria-live="polite"></div>
+                </div>
+                <div class="line"><h2>Váš výběr</h2><button id="adjust">Upravit seznam a rozpočet</button></div>
+                <p id="method" class="muted"></p>
+                <div id="decisions"></div>
+                <h2>Další tipy</h2>
+                <p class="muted">Oblíbené, hlídané a doporučené produkty se do plánu započtou až po přidání na seznam.</p>
+                <div id="ideas"></div>
+            </section>
             <section id="shopping" hidden>
                 <div class="hero">
                     <div><small>MOJE NÁKUPY</small><h1>Rozpočet a úspory</h1>

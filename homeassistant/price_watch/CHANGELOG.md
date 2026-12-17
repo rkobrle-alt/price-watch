@@ -1,3 +1,8 @@
+# 3.0.0
+
+- Add a personal shopping assistant with explained decisions, store savings and projected balance.
+- Share price freshness and quantity checks with the shopping list.
+
 # 2.9.0
 
 - Recommend relevant products using the last 180 days of recorded purchases.

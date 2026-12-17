@@ -21,3 +21,5 @@ jobs:
         run: python -m pip install pytest pytest-cov
       - name: Run tests
         run: python -m pytest
+      - name: Check shopping decisions
+        run: node --test tests/dashboard/plan.test.cjs

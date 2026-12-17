@@ -773,6 +773,11 @@ $("diagnose").onclick = $("reloadReport").onclick = diagnostics;
 $("refresh").onclick = refresh;
 $("browse").onclick = () => shoppingPage(false);
 $("basket").onclick = () => shoppingPage(true);
+$("advisor").onclick = () => shoppingPage(false,true);
+$("adjust").onclick = () => {
+    displayMonths(ledger.today.slice(0,7));
+    shoppingPage(true);
+};
 $("month").onchange = renderShopping;
 $("budget").onsubmit = saveBudget;
 $("paidForm").onsubmit = savePurchase;

@@ -8,13 +8,16 @@ const czk = v => amountLabel(v / 100);
 const cash = v => v.trim().replace(",", ".");
 const validCash = v => /^\d{1,9}(\.\d{1,2})?$/.test(v);
 
-function shoppingPage(open) {
-    $("offers").hidden = open;
+function shoppingPage(open, advisor = false) {
+    $("assistant").hidden = !advisor;
+    $("advisor").setAttribute("aria-pressed", String(advisor));
+    $("offers").hidden = open || advisor;
     $("shopping").hidden = !open;
-    $("browse").setAttribute("aria-pressed", String(!open));
+    $("browse").setAttribute("aria-pressed", String(!open && !advisor));
     $("basket").setAttribute("aria-pressed", String(open));
     $("alert").textContent = "";
     if (open) renderShopping();
+    if (advisor) renderAssistant();
     window.scrollTo(0, 0);
 }
 
@@ -29,11 +32,11 @@ async function changeShop(action, id, fields = {}) {
             $("purchase").close();
             displayMonths(fields.day.slice(0, 7));
         }
-        renderShopping();
         if (["buy","undo","budget"].includes(action)) {
             const updated = await request("catalog").catch(() => null);
             suggestions = updated?.recommendations ?? null;
         }
+        renderShopping();
         render();
         $("alert").textContent = action === "list" ? "Nákupní seznam uložen." : "Uloženo.";
     } catch (e) {
@@ -84,8 +87,11 @@ function displayMonths(selected) {
 }
 
 function renderShopping() {
+    $("advisor").disabled = !ledger;
     $("basket").disabled = !ledger;
     if (!ledger) {
+        $("assistant").hidden = true;
+        $("advisor").setAttribute("aria-pressed","false");
         $("alert").textContent = "Nákupy nelze načíst. Zkuste Obnovit.";
         $("shopping").hidden = true;
         $("offers").hidden = false;
@@ -122,6 +128,7 @@ function renderShopping() {
     $("receipts").replaceChildren(...lines.map(receipt));
     if (!lines.length) $("receipts").append(el("p","V tomto měsíci zatím nemáte zapsaný nákup.","muted"));
     renderPlan(month === ledger.today.slice(0,7), remaining);
+    if (!$("assistant").hidden) renderAssistant();
 }
 
 function receipt(e) {
@@ -138,32 +145,76 @@ function receipt(e) {
     return row;
 }
 
+function evaluateLine(id, line, p, stores, now) {
+    const result = {id,line,p,decision:"Ověřit",cost:null,saving:0,shop:"Lidl.cz"};
+    const recent = (stamp,hours) => {
+        const age = now - Date.parse(stamp);
+        return age >= 0 && age <= hours*3600000;
+    };
+    if (!p || p.hidden || !p.available || p.currency !== "CZK" || !(cents(p.price)>0))
+        return {...result,reason:p?.hidden ? "Skrytá položka" : "Chybí dostupná nabídka v Kč"};
+    if (!recent(p.observed,1))
+        return {...result,reason:"Cena je starší než hodinu nebo má neplatný čas"};
+    let unit = cents(p.price);
+    if (stores.status === "ok" && recent(stores.checked,6)) {
+        for (const x of p.shops) {
+            const price = cents(x.price);
+            if (x.available && !x.uncertain && x.difference != null && price > 0 && price < unit) {
+                unit = price;
+                result.shop = x.shop;
+            }
+        }
+    }
+    result.cost = unit * line.qty;
+    result.saving = (cents(p.price)-unit) * line.qty;
+    if (p.target != null) {
+        if (p.targetCurrency !== "CZK") return {...result,reason:"Cíl je v jiné měně"};
+        const gap = unit - cents(p.target);
+        return gap <= 0 ? {...result,hit:true,decision:"Koupit",reason:"V limitu " + czk(cents(p.target)) + " za kus"} :
+            {...result,decision:"Počkat",reason:"Nad cílem o " + czk(gap) + " za kus"};
+    }
+    if (p.score == null) return {...result,reason:"Chybí hodnocení ceny"};
+    return {...result,decision:p.score >= 75 ? "Koupit" : "Počkat",
+        reason:"Lidl · " + p.score + "/100 · " + p.reason};
+}
+
+function purchasePlan(catalog, list, stores, remaining, now) {
+    const rows = Object.entries(list).map(([id,line]) => evaluateLine(id,line,catalog.get(id),stores,now));
+    rows.sort((a,b) => Number(!!b.hit)-Number(!!a.hit) ||
+        (b.p?.score ?? -1)-(a.p?.score ?? -1) || a.id.localeCompare(b.id));
+    let sum = 0, saving = 0, count = 0, missing = 0, total = 0;
+    for (const row of rows) {
+        if (row.cost == null) missing++;
+        else total += row.cost;
+        if (row.decision !== "Koupit") continue;
+        if (remaining != null && sum + row.cost > remaining) {
+            row.decision = "Odložit";
+            row.reason += " · Do rozpočtu chybí " + czk(sum + row.cost - remaining);
+            continue;
+        }
+        sum += row.cost;
+        saving += row.saving;
+        count++;
+    }
+    return {rows,sum,saving,count,missing,total};
+}
+
 function renderPlan(current, remaining) {
-    const catalog = new Map(items.map(p => [p.id,p]));
-    let sum = 0, missing = 0, suggested = 0, count = 0;
-    const rows = Object.entries(ledger.items).map(([id,line]) => ({id,line,p:catalog.get(id)}));
-    rows.sort((a,b) => Number(b.p?.status==="reached") - Number(a.p?.status==="reached") ||
-        (b.p?.score ?? -1) - (a.p?.score ?? -1));
+    const {rows,sum,missing,count,total} = purchasePlan(new Map(items.map(p=>[p.id,p])),
+        ledger.items,shopState,remaining,Date.now());
     $("planned").replaceChildren();
-    for (const {id,line,p} of rows) {
+    for (const {id,line,p,cost,shop,decision,reason} of rows) {
         const row = el("div","","sheet line");
         const info = el("div");
-        const price = p?.available && p.currency==="CZK" ? cents(p.price)*line.qty : null;
-        if (price == null) missing++;
-        else sum += price;
+        const price = cost;
         info.append(p ? button(p.name,()=>detail(p),"itemName") : el("strong",line.name),
-            el("div",price == null ? "Cena není dostupná" :
-            line.qty + " × " + amountLabel(p.price) + " · " + czk(price) + " · " + date(p.observed),"muted"));
+            el("div",price == null ? reason :
+            shop + " · " + line.qty + " × " + czk(price/line.qty) + " · " + czk(price) +
+            " · " + date(shop === "Lidl.cz" ? p.observed : shopState.checked),"muted"));
         if (p?.target != null) info.append(el("div","Cíl za kus " +
             money(p.target,p.targetCurrency) + " · " + labels[p.status],"muted"));
-        const hit = p?.status === "reached";
-        if (current && remaining != null && price != null && !p.hidden &&
-            Date.now()-Date.parse(p.observed)<=3600000 && (hit || (p.target == null && p.score >= 75)) &&
-            suggested+price <= remaining) {
-            suggested += price;
-            count++;
-            info.append(el("span","✓ V doporučeném výběru · " + (hit ? "Cíl dosažen" : p.action),"tag"));
-        }
+        if (current && decision === "Koupit")
+            info.append(el("span","✓ V doporučeném výběru · " + reason,"tag"));
         const controls = el("div","","actions");
         if (p?.currency === "CZK") {
             const qty = el("input");
@@ -181,11 +232,90 @@ function renderPlan(current, remaining) {
         row.append(info,controls);
         $("planned").append(row);
     }
-    $("planTotal").textContent = "Dostupné položky · " + czk(sum);
+    $("planTotal").textContent = "Ověřené ceny bez dopravy · " + czk(total);
     $("suggest").textContent = (!current ? "Seznam je aktuální. Pro doporučení zvolte aktuální měsíc." :
-        remaining == null ? "Nastavte rozpočet pro doporučený výběr." :
-        "Do rozpočtu vybíráme nejdřív splněné cíle, pak nabídky bez cíle od 75 bodů. Výběr obsahuje " +
-        count + " položek za " + czk(suggested) + ".") +
+        "Asistent doporučuje " + count + " položek za " + czk(sum) +
+        (remaining == null ? " bez omezení rozpočtem." : " v rámci rozpočtu.")) +
         (missing ? " Mimo součet kvůli nedostupné ceně · " + missing : "");
     if (!rows.length) $("planned").append(button("Přidat z nabídek",()=>shoppingPage(false)));
+}
+
+function assistantCard(row, tip) {
+    const {id,line,p,shop,cost,saving,decision,reason} = row;
+    const card = el("div","","sheet planCard");
+    if (p && !p.hidden && /^https:\/\//i.test(p.image)) {
+        const img = el("img");
+        img.alt = "";
+        img.loading = "lazy";
+        img.onerror = () => img.remove();
+        img.src = p.image;
+        card.append(img);
+    }
+    const info = el("div");
+    info.append(el("strong",tip || decision,decision === "Koupit" ? "tag" : "muted"),
+        p ? button(p.name,()=>detail(p),"itemName") : el("strong",line.name));
+    if (cost != null) {
+        info.append(el("b",shop + " · " + line.qty + " ks · " + czk(cost)),
+            el("small","Kontrola " + date(saving ? shopState.checked : p.observed),"muted"));
+        if (saving) info.append(el("div","O " + czk(saving) + " méně než na Lidl.cz","personalReason"));
+    }
+    info.append(el("div",reason,"muted"));
+    if (p?.alternatives.length && !p.hidden)
+        info.append(button("Porovnat alternativy",()=>detail(p,null,true)));
+    card.append(info);
+    if (tip) card.append(button("+ Na seznam",()=>changeShop("list",id,{qty:1}),"primary"));
+    else if (p?.currency === "CZK")
+        card.append(button("Zakoupeno",()=>{if (!busy) purchase(id,line,cost);}));
+    return card;
+}
+
+function renderAssistant() {
+    const month = ledger.today.slice(0,7);
+    const balance = ledger.totals[month].remaining;
+    const remaining = balance == null ? null : cents(balance);
+    const catalog = new Map(items.map(p=>[p.id,p]));
+    const now = Date.now();
+    const plan = purchasePlan(catalog,ledger.items,shopState,remaining,now);
+    $("planDate").textContent = "Katalog načten " + date(asOf);
+    $("estimate").replaceChildren();
+    for (const [label,value] of [
+        ["Koupit teď · " + plan.count,czk(plan.sum)],
+        ["Rozdíl proti Lidlu",czk(plan.saving)],
+        ["Po nákupu zbude",remaining == null ? "Bez limitu" : czk(remaining-plan.sum)],
+    ]) {
+        const tile = el("div",label);
+        tile.append(el("strong",value));
+        $("estimate").append(tile);
+    }
+    $("method").textContent = "Přednost mají splněné cíle, pak nabídky bez cíle od 75 bodů. " +
+        "Počítáme celé položky bez dopravy. Před nákupem ověřte cenu a balení. " +
+        "Celý seznam s ověřenou cenou · " + czk(plan.total) +
+        (plan.missing ? " · Mimo součet " + plan.missing : "");
+    const decisions = $("decisions");
+    decisions.replaceChildren();
+    for (const group of ["Koupit","Počkat","Odložit","Ověřit"])
+        for (const row of plan.rows)
+            if (row.decision === group) decisions.append(assistantCard(row));
+    if (!plan.rows.length) decisions.append(el("p","Seznam je prázdný. Přidejte první výrobek z tipů nebo katalogu."),
+        button("Procházet nabídky",()=>shoppingPage(false),"primary"));
+
+    const picks = suggestions?.picks ?? {};
+    const watched = items.filter(p => p.favorite || p.target != null)
+        .sort((a,b)=>Number(b.status==="reached")-Number(a.status==="reached") ||
+            (b.score ?? -1)-(a.score ?? -1));
+    const ids = new Set([...watched.map(p=>p.id),...Object.keys(picks)]);
+    const ideas = $("ideas");
+    ideas.replaceChildren();
+    for (const id of ids) {
+        const p = catalog.get(id);
+        if (!p || p.hidden || ledger.items[id] || p.currency !== "CZK") continue;
+        const row = evaluateLine(id,{qty:1},p,shopState,now);
+        if (row.cost == null) continue;
+        const why = p.target != null ? "Hlídaná cena" : p.favorite ? "Oblíbené" :
+            suggestions.personal ? picks[id] : "Obecný tip";
+        ideas.append(assistantCard(row,why));
+        if (ideas.childElementCount === 5) break;
+    }
+    if (!ideas.childElementCount)
+        ideas.append(el("p","Žádné další aktuální tipy. V katalogu můžete označit oblíbené produkty nebo nastavit cíle."));
 }

@@ -426,6 +426,16 @@ a {
 .monthRow span:last-child {text-align:right}
 .dark .monthRow progress {--tone:#91e4bf}
 .switcher {flex-wrap:wrap}
+#estimate {display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+#estimate div {background:#ffffff18;border-radius:14px;padding:12px;font-size:13px;flex:auto}
+#estimate div:first-child {background:#caf884;color:#14352c}
+#estimate strong {display:block;font-size:clamp(17px,2vw,24px);overflow-wrap:anywhere}
+.planCard {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.planCard img {width:68px;height:68px;object-fit:contain;background:white;border-radius:12px}
+.planCard > div {flex:1 1 190px;min-width:0}
+.planCard .itemName {display:block;margin:6px 0;white-space:normal;overflow-wrap:anywhere}
+.planCard small {display:block;margin:4px 0}
+.planCard .muted + button:not(.itemName) {margin-top:8px}
 #diagnose {margin-left:auto}
 #diagnostics h2 {margin-top:5px}
 #diagnostics h3 {margin-top:22px}

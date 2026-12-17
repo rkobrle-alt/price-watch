@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+The [personal shopping assistant](homeassistant/price_watch/DOCS.md) plans purchases
+using price targets, comparable store offers and the remaining monthly budget.
+
 Version 2.9 adds [purchase-based suggestions](homeassistant/price_watch/DOCS.md)
 to the dashboard and weekly mail.
 

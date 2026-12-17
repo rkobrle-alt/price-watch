@@ -1,5 +1,16 @@
 # Price Watch Home Assistant App
 
+## Osobní nákupní asistent
+
+V záložce **Asistent** přidejte výrobek z tipů nebo katalogu. V **Moje nákupy** nastavte množství a případně měsíční rozpočet. Po návratu uvidíte doporučený nákup, rozdíl proti Lidlu a zůstatek po nákupu.
+
+- **Koupit** má přednost při splnění cílové ceny, potom u výrobků bez cíle od 75 bodů podle historie Lidlu.
+- **Počkat** znamená cenu nad cílem nebo nižší skóre. **Odložit** ukazuje, kolik v rozpočtu chybí na celé množství. **Ověřit** označuje chybějící nebo nespolehlivé podklady.
+- Do odhadu vstupují dostupné ceny Lidlu do jedné hodiny. Levnější Hometrio se započítá jen při shodě modelu a výbavy a úspěšné kontrole do šesti hodin. Doprava se nepřičítá. Cíl v Asistentovi se hodnotí proti levnější ceně, původní upozornění zůstávají vázaná na Lidl.
+- Přes název otevřete detail a alternativy. Skutečnou částku podle účtenky potvrďte přes **Zakoupeno**. Asistent nic neobjednává. Po delší době použijte **Obnovit**.
+
+Plán je společný pro uživatele téže instalace. Bez historie nákupů jsou k dispozici obecné tipy.
+
 ## Pro vás ve verzi 2.9
 
 Záložka **Pro vás** nabízí až deset výrobků skladem. Bez rozpoznaného
