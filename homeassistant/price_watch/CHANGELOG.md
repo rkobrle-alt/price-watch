@@ -1,3 +1,7 @@
+# 3.2.1
+
+- Allow direct HTTPS app links in daily, weekly and smart alert emails.
+
 # 3.2.0
 
 - Compare four stores with independent availability and refresh status.

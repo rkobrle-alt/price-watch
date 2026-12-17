@@ -96,6 +96,7 @@ def test_sunday_with_receipts_and_verified_archive(tmp_path):
     store.save(item)
     toggle(app, "favorite")
     app.weekly_entity = "notify.test"
+    app.dashboard_url = "https://ha.example.org:8123/app/local_price_watch"
     app.shopping.view(SUN, dict(revision=0, action="buy", id=str(item.product.id.value),
                                 day=SUN.date().isoformat(), qty=1, paid="80"))
     app.scheduled(SUN - timedelta(minutes=1), client)
@@ -104,6 +105,7 @@ def test_sunday_with_receipts_and_verified_archive(tmp_path):
     app.scheduled(SUN + timedelta(hours=1), client)
     assert len(client.calls) == 1
     domain, action, payload = client.calls[0]
+    assert app.dashboard_url in payload["message"] and app.dashboard_url in payload["html"]
     assert (domain, action) == ("smtp", "send_message")
     assert all(t in payload["html"] for t in ("TOP 10", "Koupit", "&lt;Tool&gt;", "úspora 20", "po 1 h", "pokles o 20"))
     folder = tmp_path / "automatic-care"

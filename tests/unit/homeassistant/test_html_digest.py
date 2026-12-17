@@ -118,3 +118,24 @@ def test_app_composes_only_validated_html_flag():
     assert result.daily_digest_workflow._digest_channel._html_enabled is True
     with pytest.raises(ConfigurationError):
         parse_homeassistant_options(dict(options, daily_digest_html="false"), Path("/data"))
+
+
+def test_direct_app_links_for_html_and_text():
+    url = "https://ha.example.org:12345/app/01ee3f4f_price_watch"
+    options = create_options(catalog_enabled=True, product_urls=[], daily_digest_enabled=True,
+                             daily_digest_time="08:00", daily_digest_html=True, dashboard_url=url)
+    config = parse_homeassistant_options(options, Path("/data"))
+    result = _compose_homeassistant(config, "token", lambda: NOW, uuid4)
+    assert result.dashboard.dashboard_url == url
+    channel = result.daily_digest_workflow._digest_channel
+    client = RecordingClient()
+    channel._client = client
+    channel.send(sample())
+    channel.send_alert(sample(), "Cíl")
+    for _, _, data in client.calls:
+        assert data["html"].count(f'href="{url}"') == 2
+        assert url in data["message"] and _DASHBOARD not in data["html"]
+    for invalid in [True, url + "?token=private", "https://ha.example.org/api/hassio_ingress/secret",
+                    url.replace("https:", "http:"), url.replace("ha.", "user@ha.")]:
+        with pytest.raises(ConfigurationError):
+            parse_homeassistant_options(dict(options, dashboard_url=invalid), Path("/data"))

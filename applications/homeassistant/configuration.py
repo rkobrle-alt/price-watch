@@ -27,6 +27,7 @@ _ALLOWED_KEYS = frozenset(
     {
         *_PERSONAL_WATCH_KEYS,
         "daily_digest_html",
+        "dashboard_url",
         "smart_alerts_enabled",
         "mobile_notify_services",
         "exceptional_discount_percent",
@@ -89,11 +90,17 @@ class HomeAssistantConfig:
     smart_alerts_enabled: bool = False
     exceptional_discount_percent: int = 40
     mobile_notify_services: tuple[str, ...] = ()
+    dashboard_url: str = ""
 
     def __post_init__(self) -> None:
         """Validate mode selection and Home Assistant-specific invariants."""
         if not isinstance(self.daily_digest_html, bool):
             raise TypeError("daily_digest_html must be a boolean")
+        if not isinstance(self.dashboard_url, str) or (self.dashboard_url and not re.fullmatch(
+            r"https://[a-zA-Z0-9][a-zA-Z0-9.-]*(?::[0-9]{1,5})?/app/[a-z0-9_]+_price_watch/?",
+            self.dashboard_url,
+        )):
+            raise ValueError("dashboard_url must be a direct HTTPS Price Watch app link")
         if not isinstance(self.smart_alerts_enabled, bool):
             raise TypeError("smart_alerts_enabled must be a boolean")
         if self.smart_alerts_enabled and self.catalog is None:
@@ -211,6 +218,7 @@ def parse_homeassistant_options(
             daily_digest=daily_digest,
             personal_watch=_parse_personal_watch(document),
             daily_digest_html=cast(bool, document.get("daily_digest_html", False)),
+            dashboard_url=cast(str, document.get("dashboard_url", "")),
             smart_alerts_enabled=cast(bool, document.get("smart_alerts_enabled", False)),
             mobile_notify_services=tuple(services),
             exceptional_discount_percent=cast(int, document.get("exceptional_discount_percent", 40)),

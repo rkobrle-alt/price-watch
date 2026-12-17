@@ -1,5 +1,11 @@
 # Price Watch Home Assistant App
 
+## Přímé odkazy do Price Watch
+
+Pro denní a týdenní přehled i cenová upozornění lze nastavit `dashboard_url`. Otevřete v Home Assistantu aplikaci Price Watch přes **Otevřít webové rozhraní** a zkopírujte adresu ve tvaru `https://ha.example.org:8123/app/01ee3f4f_price_watch`. Po uložení nastavení restartujte aplikaci. Odkaz stále vyžaduje přihlášení do Home Assistantu.
+
+Použijte adresu dostupnou příjemcům. Adresy s přístupovým tokenem, parametry nebo cestou `/api/hassio_ingress/` se nepřijímají. Bez nastavené adresy zůstává výchozí přesměrování My Home Assistant. Dříve odeslané zprávy se nezmění.
+
 ## Chytrý nákupní poradce
 
 - **Kdy nakoupit** v detailu produktu ukazuje odhad ceny za 7, 14 a 30 dní, četnost poklesů během období a orientační jistotu. Základem je medián poměrů koncové a počáteční ceny ve stejně dlouhých nepřekrývajících se obdobích za poslední rok. Pro odhad jsou nutná čtyři období s alespoň 85 % dní a oběma krajními cenami. Pro návrh čekání je nutných osm období. Odhad nezaručuje budoucí cenu.

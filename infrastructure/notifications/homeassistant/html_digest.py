@@ -109,7 +109,7 @@ def _card(product: Product, evidence: PriceHistoryAssessment | None,
     {shop}</td></tr></table></td></tr>"""
 
 
-def _render_html(digest: DailyDiscountDigest, heading: str = "") -> str:
+def _render_html(digest: DailyDiscountDigest, heading: str = "", dashboard: str = _DASHBOARD) -> str:
     policy = DigestWatchPolicy(digest.watch_preferences or DigestWatchPreferences())
     by_id = {a.product_id: a for a in digest.price_assessments}
     new = set(digest.new_product_ids)
@@ -158,10 +158,10 @@ def _render_html(digest: DailyDiscountDigest, heading: str = "") -> str:
     <h1 style="font-size:27px;line-height:1.2;margin:14px 0 8px">{escape(heading) or 'Parkside · Co se dnes vyplatí'}</h1>
     <p style="font-size:14px;color:#dcf1de">Skóre ze 100 bodů zohledňuje úsporu oproti obvyklé ceně, minimum a četnost nízkých cen.</p>
     <div>{count}</div>
-    <a href="{_DASHBOARD}" style="display:inline-block;margin-top:18px;background:#c1f57b;color:#153e33;text-decoration:none;font-weight:bold;padding:12px 17px;border-radius:10px">Otevřít dashboard →</a></td></tr>
+    <a href="{escape(dashboard)}" style="display:inline-block;margin-top:18px;background:#c1f57b;color:#153e33;text-decoration:none;font-weight:bold;padding:12px 17px;border-radius:10px">Otevřít dashboard →</a></td></tr>
     <tr><td height="14"></td></tr>{promotion}<tr><td height="12"></td></tr>
     {''.join(cards)}
-    <tr><td align="center" style="padding:16px 10px"><a href="{_DASHBOARD}" style="font-size:16px;color:#145b44;font-weight:bold">Celý katalog a cenové grafy →</a>
+    <tr><td align="center" style="padding:16px 10px"><a href="{escape(dashboard)}" style="font-size:16px;color:#145b44;font-weight:bold">Celý katalog a cenové grafy →</a>
     <p style="font-size:12px;color:#52675f">Sleva vychází z referenční ceny. Hodnocení porovnává cenu s historií dostupných pozorování.
     Časy kontrol jsou v pražském čase. Ceny a dostupnost se mohou změnit.</p></td></tr>
     </table></td></tr></table></body></html>"""

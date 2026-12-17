@@ -24,6 +24,7 @@ class HomeAssistantDailyDiscountDigestChannel:
         title: str = "Price Watch Daily Digest",
         *,
         html_enabled: bool = False,
+        dashboard_url: str = "",
     ) -> None:
         """Configure the client, destination entity and message title."""
         if not callable(getattr(client, "call_service", None)):
@@ -42,6 +43,7 @@ class HomeAssistantDailyDiscountDigestChannel:
         if not isinstance(html_enabled, bool):
             raise TypeError("html_enabled must be a boolean")
         self._html_enabled = html_enabled
+        self._dashboard = dashboard_url or _DASHBOARD
 
     def send(self, digest: DailyDiscountDigest) -> None:
         """Dispatch exactly one HA action with the selected presentation."""
@@ -57,8 +59,8 @@ class HomeAssistantDailyDiscountDigestChannel:
         title = f"{self._title} · {heading}" if heading else self._title
         data = {"entity_id": self._entity_id, "title": title, "message": digest.message}
         if self._html_enabled:
-            data["html"] = _render_html(digest, heading)
-            data["message"] = f"Dashboard Price Watch · {_DASHBOARD}\n\n{digest.message}"
+            data["html"] = _render_html(digest, heading, self._dashboard)
+            data["message"] = f"Dashboard Price Watch · {self._dashboard}\n\n{digest.message}"
         try:
             self._client.call_service("smtp" if self._html_enabled else "notify", "send_message", data)
         except HomeAssistantRequestRejectedError as error:

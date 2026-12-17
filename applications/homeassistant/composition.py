@@ -306,6 +306,7 @@ def _compose_homeassistant(
             notification_id_factory,
             personal_watch=config.personal_watch,
             daily_digest_html=config.daily_digest_html,
+            dashboard_url=config.dashboard_url,
             smart_alerts_enabled=config.smart_alerts_enabled,
             mobile_notify_services=config.mobile_notify_services,
             exceptional_discount_percent=config.exceptional_discount_percent,
@@ -360,6 +361,7 @@ def _compose_catalog(
     notification_id_factory: Callable[[], UUID],
     personal_watch: _PersonalWatchOptions | None = None,
     daily_digest_html: bool = False,
+    dashboard_url: str = "",
     smart_alerts_enabled: bool = False,
     mobile_notify_services: tuple[str, ...] = (),
     exceptional_discount_percent: int = 40,
@@ -381,7 +383,7 @@ def _compose_catalog(
     dashboard = Dashboard(catalog_config.database_file, snapshot_reader,
                           watch_source or _PersonalWatchOptions().source(),
                           notify_entity if daily_digest_config and daily_digest_html else None,
-                          campaign_client=text_client, shop_client=text_client)
+                          campaign_client=text_client, shop_client=text_client, dashboard_url=dashboard_url)
     alerts = None
     mobile = None
     if smart_alerts_enabled:
@@ -391,6 +393,7 @@ def _compose_catalog(
             catalog_config.database_file, dashboard,
             HomeAssistantDailyDiscountDigestChannel(
                 homeassistant_client, notify_entity, notification_title, html_enabled=daily_digest_html,
+                dashboard_url=dashboard_url,
             ),
             Percentage(Decimal(exceptional_discount_percent)),
             mobile=mobile,
@@ -458,6 +461,7 @@ def _compose_catalog(
             _LidlDigestRefresher(batch_synchronizer),
             watch_preference_source=dashboard,
             html_enabled=daily_digest_html,
+            dashboard_url=dashboard_url,
         ),
         catalog_status=_CatalogStatusComposition(
             publisher=HomeAssistantCatalogStatusPublisher(

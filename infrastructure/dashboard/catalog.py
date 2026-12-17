@@ -32,10 +32,12 @@ class Dashboard:
     """Expose the shared catalog and resolve edits without restarting the monitor."""
 
     def __init__(self, path: Path, reader: LatestSnapshotReader, base: LidlWatchPreferenceSource,
-                 weekly_entity: str | None = None, campaign_client=None, shop_client=None) -> None:
+                 weekly_entity: str | None = None, campaign_client=None, shop_client=None,
+                 dashboard_url: str = "") -> None:
         """Bind existing stores without touching disk at composition time."""
         self.path = path
         self.weekly_entity = weekly_entity
+        self.dashboard_url = dashboard_url
         self.campaign_client = campaign_client
         self.shop_client = shop_client
         self.reader = reader

@@ -35,6 +35,7 @@ def compose_daily_digest(
     product_refresher: DigestProductRefresher | None = None,
     watch_preference_source: DigestWatchPreferenceSource | None = None,
     html_enabled: bool = False,
+    dashboard_url: str = "",
 ) -> DailyDigestWorkflow | None:
     """Compose the optional catalog digest with shared durable state."""
     if config is None:
@@ -44,6 +45,7 @@ def compose_daily_digest(
         notify_entity,
         f"{notification_title} Daily Digest",
         html_enabled=html_enabled,
+        dashboard_url=dashboard_url,
     )
     return DailyDigestWorkflow(
         state_store,

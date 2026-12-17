@@ -126,7 +126,7 @@ def _report(app, now):
             parts.append("<p>Žádné odpovídající položky.</p>")
     parts.append(f'<p>Porovnáváme dostupné ceny stejné varianty v Kč. Doporučení koupit platí při úspoře '
                  f'alespoň 15 % proti mediánu. V každé části je nejvýše 10 položek.</p>'
-                 f'<a href="{_DASHBOARD}">Otevřít Price Watch</a></div>')
+                 f'<a href="{escape(app.dashboard_url or _DASHBOARD)}">Otevřít Price Watch</a></div>')
     return summary, "".join(parts)
 
 
@@ -144,7 +144,7 @@ def _weekly(app, now, client, entity):
     try:
         client.call_service("smtp", "send_message", dict(entity_id=entity,
             title=f"Price Watch · Týdenní nákupní přehled {local:%d.%m.%Y}",
-            message=summary + "\n" + _DASHBOARD, html=html))
+            message=summary + "\n" + (app.dashboard_url or _DASHBOARD), html=html))
     except HomeAssistantError:
         return "uncertain"
     _write(file, dict(day=day, status="accepted"))
