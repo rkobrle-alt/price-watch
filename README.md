@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 3.2 compares Lidl.cz, Hometrio, Říše snů and Nejlevnější Zboží
+with independent source checks, store filters and per-order shipping.
+
 Version 3.1 adds purchase timing, delivery fees, historical discount alerts,
 equipment tracking and monthly and annual savings. See the [Czech guide](homeassistant/price_watch/DOCS.md).
 

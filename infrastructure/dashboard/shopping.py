@@ -59,7 +59,9 @@ class _Shopping:
         items = state["items"]
         if action == "shipping":
             rates = {}
-            for shop in ("lidl", "hometrio"):
+            for shop in ("lidl", "hometrio", "risesnu", "nejlevnejsizbozi"):
+                if shop in ("risesnu", "nejlevnejsizbozi") and shop not in cmd:
+                    continue
                 rate = cmd.get(shop)
                 if not isinstance(rate, dict):
                     raise ValueError

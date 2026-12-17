@@ -46,11 +46,12 @@ def test_refresh_lifecycle_and_html(tmp_path, monkeypatch):
     store.save(product)
     assert not app.catalog(NOW)["items"][0]["shops"]
     app.shop_client = Mock()
-    app.shop_client.get.side_effect = [page(price="69"), page(stock="Není skladem", path="/p/other"),
-                                       HttpClientError("offline"), page(price="60"), page(price="60")]
+    original = iter([page(price="69"), page(stock="Není skladem", path="/p/other"),
+                     "", page(price="60"), page(price="60")])
+    app.shop_client.get.side_effect = lambda url: next(original) if url.startswith(shops._HOME) else ""
     app.scheduled(NOW, client)
     app.scheduled(NOW + timedelta(minutes=5), client)
-    assert app.shop_client.get.call_count == 2
+    assert app.shop_client.get.call_count == 4
     data = app.catalog(NOW)
     assert data["shops"]["count"] == 2
     a, b = data["items"][0]["shops"]
@@ -79,3 +80,43 @@ def test_reject_bad_cards():
                  page(stock="Na dotaz"), "<article>invalid</article>"):
         with pytest.raises(ValueError):
             shops._listings(html)
+
+
+def brand(price="71.50", stock="InStock"):
+    return f'''<div data-micro="product">
+      <a href="/naradi/parkside-vrtacka/" class="name" data-micro="url">
+      <span data-micro="name" data-testid="productCardName">Parkside {TOOL}</span></a>
+      <div data-micro="offer" data-micro-price="{price}" data-micro-price-currency="CZK"
+       data-micro-availability="https://schema.org/{stock}">99 Kč bez DPH</div></div>'''
+
+
+def test_brand_rejects_bad_condition_currency_urls_and_unknown_stock():
+    for bad in [brand("0"), brand("12.345"), brand(stock="PreOrder"), brand().replace("CZK", "EUR"),
+                brand().replace("/naradi/", "//bad.cz/"), brand().replace("Parkside", "Výprodej"),
+                brand().replace("Parkside", "Parkside vystavený kus"), 'data-micro="product"']:
+        with pytest.raises(ValueError):
+            shops._brand_page(bad, "risesnu")
+    assert not next(iter(shops._brand_page(brand(stock="OutOfStock"), "risesnu").values()))["available"]
+
+
+def test_store_isolation_and_tariffs(tmp_path):
+    store, app, client, _ = setup_alerts(tmp_path)
+    store.save(snap(80, name=TOOL))
+    app.shop_client = Mock()
+    app.shop_client.get.side_effect = [page(), page(), brand(), brand("62"),
+                                       HttpClientError(), "", brand("59")]
+    app.scheduled(NOW, client)
+    prices = app.catalog(NOW)["items"][0]["shops"]
+    assert [o["difference"] for o in prices[1:]] == ["8.50", "18"]
+    assert prices[1]["url"].startswith("https://www.risesnu.cz/")
+    assert prices[2]["url"].startswith("https://www.nejlevnejsizbozi.cz/")
+    later = NOW + timedelta(hours=6)
+    app.scheduled(later, client)
+    offers, state = shops._store_data(app.path, later)
+    assert state["sources"]["risesnu"]["status"] == "cached"
+    assert [o["status"] for o in offers] == ["cached", "cached", "ok"]
+    assert offers[-1]["price"] == "59"
+    tariff = {"fee":"49","free":"999"}
+    saved = app.shopping.view(NOW, dict(action="shipping", revision=0, id="rates",
+        lidl=tariff, hometrio=tariff, risesnu=tariff, nejlevnejsizbozi=tariff))
+    assert len(saved["shipping"]) == 4

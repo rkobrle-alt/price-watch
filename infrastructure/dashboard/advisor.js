@@ -1,111 +1,116 @@
 "use strict";
 
+const merchants = {lidl:"Lidl.cz",hometrio:"Hometrio",risesnu:"Říše snů",nejlevnejsizbozi:"Nejlevnější Zboží"};
+
 // Compare complete lines. A pricier item can make the whole shipment cheaper.
 function routeBasket(rows, rates, respectTargets = true) {
-    const fee = (n,rate) => !n || !rate || (rate.free != null && n >= cents(rate.free)) ? 0 : cents(rate.fee);
-    let fixedL = 0, fixedH = 0, allL = 0, allH = 0;
-    const shared = [], fixed = new Set();
-    for (const r of rows) {
-        const {lidl:l,other:h} = r;
-        const cap = respectTargets && r.hit ? cents(r.p.target)*r.line.qty : Infinity;
-        allL += l;
-        allH += h ?? Infinity;
-        if (h == null || h > cap) fixedL += l;
-        else if (l > cap) { fixedH += h; fixed.add(r.id); }
-        else shared.push(r);
+    const keys = Object.keys(merchants).filter(k=>!rates || rates[k]);
+    const fee = (n,k) => !n || !rates || (rates[k].free != null && n >= cents(rates[k].free))
+        ? 0 : cents(rates[k].fee);
+    const single = {}, subtotals = {}, choices = new Map(), variable = [];
+    for (const k of keys) {
+        subtotals[k] = 0;
+        const amount = rows.reduce((sum,r)=>sum+(r.prices[k] ?? Infinity),0);
+        single[k] = amount + fee(amount,k);
     }
-    const delivered = (l,h) => l+h+fee(l,rates?.lidl)+fee(h,rates?.hometrio);
-    let best = Infinity, choice, lidl, hometrio;
-    function consider(l,h,ids) {
-        const value = delivered(l,h);
-        if (value < best) {
-            best = value;
-            choice = new Set(ids);
-            lidl = l;
-            hometrio = h;
+    let combinations = 1;
+    for (const row of rows) {
+        const cap = respectTargets && row.hit ? cents(row.p.target)*row.line.qty : Infinity;
+        const options = keys.filter(k=>row.prices[k] != null && row.prices[k]<=cap)
+            .sort((a,b)=>row.prices[a]-row.prices[b]);
+        if (options.length === 1) {
+            choices.set(row.id,options[0]);
+            subtotals[options[0]] += row.prices[options[0]];
+        } else {
+            combinations *= options.length;
+            variable.push({row,options});
         }
     }
-    const exact = !rates || shared.length <= 16;
-    if (rates && exact) {
-        function visit(i,l,h) {
-            if (i === shared.length) return consider(l,h,fixed);
-            const r = shared[i];
-            visit(i+1,l+r.lidl,h);
-            fixed.add(r.id);
-            visit(i+1,l,h+r.other);
-            fixed.delete(r.id);
+    const exact = !rates || combinations <= 65536;
+    let best = {sum:Infinity};
+    function consider() {
+        let sum = 0, shipping = 0;
+        for (const k of keys) {
+            sum += subtotals[k];
+            shipping += fee(subtotals[k],k);
         }
-        visit(0,fixedL,fixedH);
-    } else {
-        for (const mode of ["low","lidl","hometrio"]) {
-            let l = fixedL, h = fixedH;
-            const ids = new Set(fixed);
-            for (const r of shared) {
-                if (mode === "hometrio" || (mode === "low" && r.other < r.lidl)) {
-                    ids.add(r.id);
-                    h += r.other;
-                } else l += r.lidl;
+        if (sum+shipping < best.sum)
+            best = {sum:sum+shipping,shipping,choice:new Map(choices),subtotals:{...subtotals}};
+    }
+    function visit(i) {
+        if (i===variable.length) return consider();
+        const {row,options} = variable[i];
+        for (const k of options) {
+            choices.set(row.id,k);
+            subtotals[k] += row.prices[k];
+            visit(i+1);
+            subtotals[k] -= row.prices[k];
+        }
+    }
+    if (rates && exact) visit(0);
+    else {
+        for (const preferred of rates ? [null,...keys] : [null]) {
+            for (const {row,options} of variable) {
+                const k = options.includes(preferred) ? preferred : options[0];
+                choices.set(row.id,k);
+                subtotals[k] += row.prices[k];
             }
-            consider(l,h,ids);
+            consider();
+            for (const {row} of variable) subtotals[choices.get(row.id)] -= row.prices[choices.get(row.id)];
         }
     }
-    return {sum:best, choice, lidl, hometrio, exact, shipping:best-lidl-hometrio,
-        allL:delivered(allL,0), allH:delivered(0,allH)};
+    return {...best,exact,single,allL:single.lidl};
 }
 
 function renderRoutes(plan) {
-    const box = $("routes"), r = plan.route;
+    const box = $("routes");
     box.replaceChildren();
-    if (plan.total) {
-        const full = plan.full;
-        const detail = el("details","","sheet");
-        detail.append(el("summary","Celý seznam · "+czk(full.sum)+(ledger.shipping ? " s dopravou" : " bez dopravy")));
-        detail.append(el("p","Vše na Lidl.cz · "+czk(full.allL)+" · Vše na Hometrio · "+
-            (isFinite(full.allH) ? czk(full.allH) : "chybí nabídky")));
-        detail.append(el("p",(full.exact ? "Nejlevnější varianta" : "Nejlepší ze tří variant") +
-            " bez omezení cíli a rozpočtem. Neověřené položky mimo součet · "+plan.missing,"muted"));
-        for (const row of plan.rows) {
-            if (row.cost == null) continue;
-            const external = full.choice.has(row.id);
-            detail.append(el("p",(external ? "Hometrio" : "Lidl.cz")+" · "+row.line.qty+
-                " × "+row.p.name+" · "+czk(external ? row.other : row.lidl)));
+    function summary(node,route,rows) {
+        const line = (label,value)=>{
+            const row = el("div","","comparisonRow");
+            row.append(el("span",label),el("b",isFinite(value) ? czk(value) : "Chybí nabídky"));
+            node.append(row);
+        };
+        for (const [k,v] of Object.entries(route.single)) line("Vše · "+merchants[k],v);
+        for (const [k,v] of Object.entries(route.subtotals))
+            if (v) line("Vybráno · "+merchants[k],v);
+        if (ledger.shipping) line("Doprava celkem",route.shipping);
+        line(ledger.shipping ? "Celkem s dopravou" : "Celkem bez dopravy",route.sum);
+        node.append(el("small",route.exact ? "Nejlevnější rozdělení po celých položkách." :
+            "Přes 65 536 kombinací. Porovnáváme nejlevnější položky a varianty s předností jednotlivých obchodů.","muted"));
+        for (const row of rows) {
+            const k = route.choice.get(row.id);
+            if (k) node.append(el("p",merchants[k]+" · "+row.line.qty+" × "+row.p.name+" · "+czk(row.prices[k])));
         }
-        if (ledger.shipping) detail.append(el("b","Doprava · "+czk(full.shipping)));
+    }
+    if (plan.total) {
+        const detail = el("details","","sheet");
+        detail.append(el("summary","Celý seznam · "+czk(plan.total)+(ledger.shipping ? " s dopravou" : " bez dopravy")));
+        detail.append(el("p","Bez omezení cíli a rozpočtem. Neověřené položky mimo součet · "+plan.missing,"muted"));
+        summary(detail,plan.full,plan.rows);
         box.append(detail);
     }
     if (!plan.count) return;
     const card = el("section","","sheet");
-    card.append(el("strong",r.exact ? "Nejlevnější rozdělení doporučených položek" : "Nejlepší ze tří variant"));
-    const line = (name,amount) => {
-        const node = el("div","","comparisonRow");
-        node.append(el("span",name),el("b",isFinite(amount) ? czk(amount) : "Chybí nabídky"));
-        card.append(node);
-    };
-    line("Vše na Lidl.cz",r.allL);
-    line("Vše na Hometrio",r.allH);
-    if (r.lidl) line("Vybráno · Lidl.cz",r.lidl);
-    if (r.hometrio) line("Vybráno · Hometrio",r.hometrio);
-    if (ledger.shipping) line("Doprava celkem",r.shipping);
-    line(ledger.shipping ? "Celkem s dopravou" : "Celkem bez dopravy",r.sum);
-    card.append(el("small","Jeden výrobek se všemi kusy objednáváme v jednom obchodě. Dodržujeme cíle za kus. " +
-        (ledger.shipping ? "Sazby z vašeho nastavení." : "Pro přesnější odhad nastavte dopravu."),"muted"));
+    card.append(el("strong","Doporučený nákup podle cílů a rozpočtu"));
+    summary(card,plan.route,[]);
     box.append(card);
 }
 
 function rateControls() {
     const fields = $("rateFields");
     fields.replaceChildren();
-    for (const shop of ["lidl","hometrio"]) {
+    for (const shop of Object.keys(merchants)) {
         const row = el("div","","line");
-        row.append(el("b",shop === "lidl" ? "Lidl.cz" : "Hometrio"));
+        row.append(el("b",merchants[shop]));
         for (const key of ["fee","free"]) {
             const label = el("label",key === "fee" ? "Doprava v Kč" : "Zdarma od Kč");
             const input = el("input");
             input.name = shop+key;
             input.inputMode = "decimal";
             input.pattern = "[0-9]{1,9}([,.][0-9]{1,2})?";
-            input.required = key === "fee";
-            input.value = (ledger.shipping?.[shop][key] ?? "").replace(".",",");
+            input.required = key === "fee" && ["lidl","hometrio"].includes(shop);
+            input.value = (ledger.shipping?.[shop]?.[key] ?? "").replace(".",",");
             label.append(input);
             row.append(label);
         }
@@ -114,8 +119,9 @@ function rateControls() {
     $("rates").onsubmit = e=>{
         e.preventDefault();
         const rates = {};
-        for (const shop of ["lidl","hometrio"]) {
+        for (const shop of Object.keys(merchants)) {
             const read = key=>cash(e.target.elements[shop+key].value);
+            if (!read("fee") && !read("free")) continue;
             rates[shop] = {fee:read("fee"),free:read("free") || null};
         }
         changeShop("shipping","rates",rates);

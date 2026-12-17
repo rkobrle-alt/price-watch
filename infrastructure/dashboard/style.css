@@ -493,3 +493,6 @@ a {
 #routes .comparisonRow {padding:6px 0}
 #routes .comparisonRow:last-of-type {border-top:1px solid #79988d55;font-weight:bold}
 .timing {overflow-wrap:anywhere}
+#storeFilters:not([hidden]) {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+#storeFilters select {max-width:100%}
+#belowLidl {width:auto;accent-color:#147457}

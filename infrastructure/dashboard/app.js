@@ -135,6 +135,8 @@ function render() {
         }),
     );
     let rows = list.filter((p) => visible(p, view));
+    $("storeFilters").hidden = view !== "shops";
+    if (view === "shops") rows = rows.filter(p=>p.shops.some(matchesStore));
     $("sort").hidden = ["top", "personal", "drops", "newPages", "upcoming"].includes(view);
     if (view === "upcoming") {
         $("summary").textContent = "Připravované akce · " + future.length;
@@ -240,15 +242,23 @@ function personalNote() {
     return note + (suggestions.remaining == null ? "" :
         " Zůstatek na tento měsíc " + money(suggestions.remaining) + " · posuzujeme každý výrobek zvlášť.");
 }
+function currentOffer(x) {
+    const age = Date.now()-Date.parse(x.checked);
+    return x.status === "ok" && age>=0 && age<=21600000;
+}
+function matchesStore(x) {
+    return (!$("merchant").value || x.source===$("merchant").value) &&
+        (!$("belowLidl").checked || (currentOffer(x) && +x.difference>0));
+}
 function shopPriority(p) {
-    return Math.max(...p.shops.map(x => x.difference !== null ? 2 : x.available ? 1 : 0));
+    return Math.max(...p.shops.filter(matchesStore).map(x => currentOffer(x) && x.difference !== null ? 2 : x.available ? 1 : 0));
 }
 function shopNote() {
-    if (shopState.status === "unavailable") return "Porovnání s Hometrio teď není dostupné.";
-    return (shopState.status === "cached" ? "Poslední kontrola selhala. " : "") +
-        "Hometrio · " + shopState.count + " nabídek ověřeno " + date(shopState.checked) + ".";
+    return Object.values(shopState.sources ?? {}).map(s=>s.shop+" · "+
+        (s.status==="unavailable" ? "nedostupné" :
+        s.count+" nabídek · "+date(s.checked)+(s.status==="cached" ? " (poslední kontrola selhala)" : ""))).join(" | ");
 }
-function shopComparison(p) {
+function shopComparison(p, filtered = false) {
     const box = el("section", "", "shopComparison");
     if (!p.shops.length) return box;
     box.append(el("strong", "Stejný model v obchodech"));
@@ -264,8 +274,13 @@ function shopComparison(p) {
         box.append(row);
     }
     offer("Lidl.cz",p.url,p.price,p.available,p.observed);
-    for (const x of p.shops) {
-        offer(x.shop,x.url,x.price,x.available,shopState.checked,x.name);
+    const offers = p.shops.filter(x=>!filtered || matchesStore(x));
+    for (const x of offers.sort((a,b)=>Number(b.difference!=null)-Number(a.difference!=null) || a.price-b.price)) {
+        offer(x.shop,x.url,x.price,x.available,x.checked,x.name);
+        if (!currentOffer(x)) {
+            box.append(el("small","Starší nabídka mimo nákupní plán. Ověřte cenu a dostupnost.","priceWarning"));
+            continue;
+        }
         if (x.uncertain) box.append(el("div","Ověřte obsah balení. Výbava se může lišit.","priceWarning"));
         if (x.difference !== null) {
             const diff = Number(x.difference);
@@ -341,7 +356,7 @@ function card(p, index) {
             "muted",
         ),
     );
-    if (p.shops.length) a.append(shopComparison(p));
+    if (p.shops.length) a.append(shopComparison(p,view==="shops"));
     const actions = el("div", "", "actions");
     actions.append(
         button("Graf, odhad a cíl", () => detail(p), "primary"),
@@ -772,6 +787,9 @@ async function diagnostics() {
     }
 }
 $("diagnose").onclick = $("reloadReport").onclick = diagnostics;
+for (const [key,label] of Object.entries(merchants))
+    if (key !== "lidl") $("merchant").add(new Option(label,key));
+$("merchant").onchange = $("belowLidl").onchange = ()=>{ limit=24; render(); };
 $("refresh").onclick = refresh;
 $("browse").onclick = () => shoppingPage(false);
 $("basket").onclick = () => shoppingPage(true);

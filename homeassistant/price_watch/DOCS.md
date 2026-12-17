@@ -3,7 +3,7 @@
 ## Chytrý nákupní poradce
 
 - **Kdy nakoupit** v detailu produktu ukazuje odhad ceny za 7, 14 a 30 dní, četnost poklesů během období a orientační jistotu. Základem je medián poměrů koncové a počáteční ceny ve stejně dlouhých nepřekrývajících se obdobích za poslední rok. Pro odhad jsou nutná čtyři období s alespoň 85 % dní a oběma krajními cenami. Pro návrh čekání je nutných osm období. Odhad nezaručuje budoucí cenu.
-- **Asistent → Doprava** umožňuje zadat sazby za objednávku a hranice pro dopravu zdarma u Lidlu a Hometrio. Do nastavení obou sazeb se počítá bez dopravy. Rozbalením celého seznamu uvidíte i položky mimo doporučený výběr. Jeden druh výrobku se nakupuje v jednom obchodě. U nejvýše 16 volně přiřaditelných položek se sazbami porovnáváme všechna rozdělení, nad tuto hranici tři varianty. Rozpočtový výběr zachovává přednost cílových cen.
+- **Asistent → Doprava** umožňuje zadat sazby a hranice pro dopravu zdarma. Jeden výrobek se všemi kusy se nakupuje v jednom obchodě. U cen s dopravou zkoušíme všechna rozdělení do 65 536 kombinací. Nad tuto hranici porovnáme variantu nejlevnějších položek a varianty s předností jednotlivých obchodů. Rozpočtový výběr zachovává přednost cílových cen.
 - **Příležitosti** u oblíbených výrobků a cenových cílů využijí i výrazný pokles proti obvyklé ceně bez slevové cenovky. Platí nastavený práh mimořádné slevy a výborné hodnocení. Opakované samostatné upozornění na rekord během týdne vyžaduje další pokles alespoň o 3 %. Detail upozorní na rozdíl mezi deklarovanou a pozorovanou slevou alespoň o 10 procentních bodů.
 - **Moje dílna** je v Asistentovi. Přes detail výrobku můžete potvrdit systém X12V Team nebo X20V Team, případně uložit vlastní nářadí, nabíječky a baterie. U nářadí bez baterie se odhad kompletu řídí systémem, výbavou a dostupnými nabídkami. Ověřte kompatibilitu podle návodu. Příslušenství se do košíku samo nepřidává.
 - **Moje nákupy → Centrum úspor** ukazuje měsíc a příslušný rok, výdaje, úsporu oproti obvyklým cenám a nákup s největší úsporou. Potenciální úspora z porovnání obchodů zůstává oddělená od nákupů s účtenkou.
@@ -16,7 +16,7 @@ V záložce **Asistent** přidejte výrobek z tipů nebo katalogu. V **Moje nák
 
 - **Koupit** má přednost při splnění cílové ceny, potom u výrobků bez cíle od 75 bodů podle historie Lidlu.
 - **Počkat** znamená cenu nad cílem nebo nižší skóre. **Odložit** ukazuje, kolik v rozpočtu chybí na celé množství. **Ověřit** označuje chybějící nebo nespolehlivé podklady.
-- Do odhadu vstupují dostupné ceny Lidlu do jedné hodiny. Hometrio se započítá jen při shodě modelu a výbavy a úspěšné kontrole do šesti hodin. Cíl za kus nezahrnuje dopravné. Původní upozornění zůstávají vázaná na Lidl.
+- Do odhadu vstupují dostupné ceny Lidlu do jedné hodiny a ověřené externí ceny do šesti hodin. Cíl za kus nezahrnuje dopravné. Původní upozornění zůstávají vázaná na Lidl.
 - Přes název otevřete detail a alternativy. Skutečnou částku podle účtenky potvrďte přes **Zakoupeno**. Asistent nic neobjednává. Po delší době použijte **Obnovit**.
 
 Plán je společný pro uživatele téže instalace. Bez historie nákupů jsou k dispozici obecné tipy.
@@ -44,24 +44,17 @@ Po zrušení nákupu se tipy přepočítají. Při shodě přibude v týdenním
 e-mailu sekce **Pro vás podle nákupů**. Denní přehled, cenová upozornění
 a skóre výhodnosti se nemění.
 
-## Porovnání obchodů v2.8
+## Porovnání čtyř obchodů
 
-Záložka **Porovnání obchodů** ukáže produkty z Lidl.cz, ke kterým jsme
-našli stejný typ, model a revizi v českém obchodě Hometrio. Na kartě
-i v detailu najdete přímé odkazy, obě ceny s DPH, dostupnost a čas
-kontroly. Nejdříve se zobrazí srovnatelné položky skladem. Původní
-filtry, cenová historie, seznam a hlídání cen dál pracují s nabídkou Lidlu.
+K Lidl.cz a Hometrio přibyly [Říše snů](https://www.risesnu.cz/znacka/parkside/) a [Nejlevnější Zboží](https://www.nejlevnejsizbozi.cz/znacka/parkside/).
 
-Rozdíl počítáme v Kč bez dopravy jen u dostupných výrobků bez zjištěných
-nejasností v balení. Zjevně jiné sady, kapacity baterií a rozbalené
-nabídky vynecháváme. Při nejasném obsahu balení zobrazíme upozornění.
-Před objednáním ověřte konkrétní výbavu a konečnou cenu v obchodě.
+V **Nabídky → Porovnání obchodů** vyberte obchod nebo zaškrtněte **Levnější než Lidl bez dopravy**. Detail ukazuje všechny nalezené shody, ceny s DPH, čas kontroly, sklad a odkazy. Do plánu vstupují jen dostupné a ověřené shody bez zjištěného rozdílu ve výbavě.
 
-Automatická kontrola čte dvě stránky kategorie Parkside v oddělení
-Nářadí a dílna na Hometrio každých šest hodin. Po chybě zkusí další
-kontrolu za hodinu. Poslední známé údaje se označí a po 24 hodinách
-se přestanou zobrazovat. Externí nabídky jsou v samostatném souboru
-`/data/shop-prices.json`. Nezapisují se do cenové historie Lidlu.
+V **Asistent → Doprava** lze přidat sazby nových obchodů a hranice pro dopravu zdarma. Při zapnuté dopravě se nové obchody bez zadané sazby vynechají. Nula znamená dopravu zdarma. Bez zapnuté dopravy se porovnávají ceny zboží ze všech obchodů.
+
+Kontroly obchodů probíhají nezávisle. Po chybě se načtení opakuje za hodinu. Starší nabídky se do plánu nezapočítají a po 24 hodinách se skryjí.
+
+Každých šest hodin kontrolujeme dvě stránky kategorie nářadí Hometrio a první stránku značky Parkside obou nových obchodů. Výsledky ukládáme zvlášť do souborů `/data/shop-prices.json`, `/data/shop-risesnu.json` a `/data/shop-nejlevnejsizbozi.json`. Externí ceny neovlivní historii ani upozornění Lidlu.
 
 ## Podobné produkty a alternativy v2.7
 

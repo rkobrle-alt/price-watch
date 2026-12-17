@@ -146,7 +146,7 @@ function receipt(e) {
     return row;
 }
 
-function evaluateLine(id, line, p, stores, now) {
+function evaluateLine(id, line, p, stores, now, rates = null) {
     const result = {id,line,p,decision:"Ověřit",cost:null,saving:0,shop:"Lidl.cz"};
     const recent = (stamp,hours) => {
         const age = now - Date.parse(stamp);
@@ -157,17 +157,22 @@ function evaluateLine(id, line, p, stores, now) {
     if (!recent(p.observed,1))
         return {...result,reason:"Cena je starší než hodinu nebo má neplatný čas"};
     let unit = cents(p.price);
-    result.lidl = unit * line.qty;
-    if (stores.status === "ok" && recent(stores.checked,6)) {
-        for (const x of p.shops) {
-            const price = cents(x.price);
-            if (x.available && !x.uncertain && x.difference != null && price > 0) {
-                result.other = Math.min(result.other ?? Infinity,price*line.qty);
-                if (price < unit) {
-                    unit = price;
-                    result.shop = x.shop;
-                }
-            }
+    result.prices = {lidl:unit * line.qty};
+    result.times = {lidl:p.observed};
+    result.checked = p.observed;
+    for (const x of p.shops) {
+        const k = x.source ?? "hometrio";
+        const checked = x.checked ?? stores.checked;
+        if (merchants[k] !== x.shop || (rates && !rates[k]) ||
+            (x.status ?? stores.status) !== "ok" || !recent(checked,6)) continue;
+        const price = cents(x.price);
+        if (x.available && !x.uncertain && x.difference != null && price > 0) {
+            result.prices[k] = Math.min(result.prices[k] ?? Infinity,price*line.qty);
+            result.times[k] = checked;
+            if (price >= unit) continue;
+            unit = price;
+            result.shop = x.shop;
+            result.checked = checked;
         }
     }
     result.cost = unit * line.qty;
@@ -184,7 +189,7 @@ function evaluateLine(id, line, p, stores, now) {
 }
 
 function purchasePlan(catalog, list, stores, remaining, now, rates = null) {
-    const rows = Object.entries(list).map(([id,line]) => evaluateLine(id,line,catalog.get(id),stores,now));
+    const rows = Object.entries(list).map(([id,line]) => evaluateLine(id,line,catalog.get(id),stores,now,rates));
     rows.sort((a,b) => Number(!!b.hit)-Number(!!a.hit) ||
         (b.p?.score ?? -1)-(a.p?.score ?? -1) || a.id.localeCompare(b.id));
     const priced = rows.filter(r=>r.cost != null);
@@ -205,10 +210,11 @@ function purchasePlan(catalog, list, stores, remaining, now, rates = null) {
         selected.push(row);
     }
     for (const row of selected) {
-        const external = route.choice.has(row.id);
-        row.shop = external ? "Hometrio" : "Lidl.cz";
-        row.cost = external ? row.other : row.lidl;
-        row.saving = row.lidl-row.cost;
+        const k = route.choice.get(row.id);
+        row.shop = merchants[k];
+        row.checked = row.times[k];
+        row.cost = row.prices[k];
+        row.saving = row.prices.lidl-row.cost;
     }
     return {rows,sum:route.sum,saving:route.allL-route.sum,count:selected.length,
         missing:rows.length-priced.length,total:full.sum,route,full};
@@ -218,14 +224,14 @@ function renderPlan(current, remaining) {
     const {rows,sum,missing,count,total} = purchasePlan(new Map(items.map(p=>[p.id,p])),
         ledger.items,shopState,remaining,Date.now(),ledger.shipping);
     $("planned").replaceChildren();
-    for (const {id,line,p,cost,shop,decision,reason} of rows) {
+    for (const {id,line,p,cost,shop,decision,reason,checked} of rows) {
         const row = el("div","","sheet line");
         const info = el("div");
         const price = cost;
         info.append(p ? button(p.name,()=>detail(p),"itemName") : el("strong",line.name),
             el("div",price == null ? reason :
             shop + " · " + line.qty + " × " + czk(price/line.qty) + " · " + czk(price) +
-            " · " + date(shop === "Lidl.cz" ? p.observed : shopState.checked),"muted"));
+            " · " + date(checked),"muted"));
         if (p?.target != null) info.append(el("div","Cíl za kus " +
             money(p.target,p.targetCurrency) + " · " + labels[p.status],"muted"));
         if (current && decision === "Koupit")
@@ -271,7 +277,7 @@ function assistantCard(row, tip) {
         p ? button(p.name,()=>detail(p),"itemName") : el("strong",line.name));
     if (cost != null) {
         info.append(el("b",shop + " · " + line.qty + " ks · " + czk(cost)),
-            el("small","Kontrola " + date(saving ? shopState.checked : p.observed),"muted"));
+            el("small","Kontrola " + date(row.checked),"muted"));
         if (saving > 0) info.append(el("div","O " + czk(saving) + " méně než na Lidl.cz","personalReason"));
         if (saving < 0) info.append(el("div","Vyšší cena za zboží se vyplatí díky dopravě.","muted"));
         const kit = accessoryAdvice(p,ledger.gear,items,Date.now(),cost,line.qty,ledger.systems);
@@ -331,7 +337,7 @@ function renderAssistant() {
     for (const id of ids) {
         const p = catalog.get(id);
         if (!p || p.hidden || ledger.items[id] || p.currency !== "CZK") continue;
-        const row = evaluateLine(id,{qty:1},p,shopState,now);
+        const row = evaluateLine(id,{qty:1},p,shopState,now,ledger.shipping);
         if (row.cost == null) continue;
         const why = p.target != null ? "Hlídaná cena" : p.favorite ? "Oblíbené" :
             suggestions.personal ? picks[id] : "Obecný tip";

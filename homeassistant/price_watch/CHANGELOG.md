@@ -1,3 +1,8 @@
+# 3.2.0
+
+- Compare four stores with independent availability and refresh status.
+- Filter by retailer and compare delivered costs using optional tariffs.
+
 # 3.1.0
 
 - Estimate 7, 14 and 30 day prices and compare delivered baskets.

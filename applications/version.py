@@ -1,3 +1,3 @@
 """Canonical Price Watch application version."""
 
-VERSION: str = "3.1.0"
+VERSION: str = "3.2.0"

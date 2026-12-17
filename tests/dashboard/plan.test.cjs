@@ -122,3 +122,32 @@ test("only comparable receipts count toward realised savings",()=>{
     assert.equal(savingsSummary(entries,"2026-01").percent,20);
     assert.equal(savingsSummary(entries,"2025").percent,null);
 });
+
+test("isolate each source timestamp, stock, price and tariff",()=>{
+    const r = {...offer,source:"risesnu",shop:"Říše snů",price:"42",status:"ok",checked:base.observed};
+    const n = {...r,source:"nejlevnejsizbozi",shop:"Nejlevnější Zboží",price:"48"};
+    const compare=(x,rates)=>plan(new Map([["a",{...base,shops:[offer,x,n]}]]),
+        {a:{qty:2}},store,null,now,rates);
+    assert.equal(compare(r).sum,8400);
+    for (const change of [{available:false},{status:"cached"},{checked:"2026-12-17T01:00:00Z"},{uncertain:true}])
+        assert.equal(compare({...r,...change}).sum,9600);
+    assert.equal(compare(r,rates).sum,17002);
+    const all={...rates,risesnu:{fee:"20"},nejlevnejsizbozi:{fee:"0"}};
+    assert.equal(compare(r,all).rows[0].shop,n.shop);
+    assert.equal(compare(r,all).sum,9600);
+});
+
+test("four-store split respects free shipping and exact targets",()=>{
+    const rows=new Map(),list={};
+    for (const [key,shop] of Object.entries({risesnu:"Říše snů",nejlevnejsizbozi:"Nejlevnější Zboží",hometrio:"Hometrio"})) {
+        list[key]={qty:1};
+        rows.set(key,{...base,target:"55",shops:[{...offer,source:key,shop,price:"50"}]});
+    }
+    list.local={qty:1};
+    rows.set("local",base);
+    const four={...rates,risesnu:{fee:"10"},nejlevnejsizbozi:{fee:"60",free:"50"}};
+    const result=plan(rows,list,store,null,now,four);
+    assert.equal(result.sum,33010);
+    assert.equal(result.route.shipping,10000);
+    assert.equal(new Set(result.rows.map(row=>row.shop)).size,4);
+});

@@ -53,7 +53,7 @@
                 <div class="line"><h2>Váš výběr</h2><button id="adjust">Upravit seznam a rozpočet</button></div>
                 <details class="sheet" id="delivery">
                     <summary>Doprava a hranice pro doručení zdarma</summary>
-                    <p class="muted">Zadejte cenu za jednu objednávku v Kč. Prázdná hranice znamená, že se doprava platí vždy.</p>
+                    <p class="muted">Cena za objednávku v Kč. Prázdná hranice znamená placenou dopravu bez limitu. U Říše snů a Nejlevnějšího Zboží nechte obě pole prázdná pro vynechání obchodu při výpočtu s dopravou. Nula znamená dopravu zdarma.</p>
                     <form id="rates">
                         <div id="rateFields"></div>
                         <div class="line"><button class="primary">Uložit dopravu</button>
@@ -143,6 +143,10 @@
                     <option value="observed">Poslední kontrola</option>
                     <option value="name">Abecedně</option>
                 </select>
+            </div>
+            <div id="storeFilters" hidden>
+                <select id="merchant" aria-label="Obchod pro porovnání"><option value="">Všechny obchody</option></select>
+                <label><input id="belowLidl" type="checkbox" /> Levnější než Lidl bez dopravy</label>
             </div>
             <p id="note"></p>
             <details><summary>Jak se počítá skóre?</summary>

@@ -227,3 +227,5 @@ STORY-058 adds explainable personal shopping recommendations.
 STORY-059 combines targets, store prices and spending into a daily plan.
 
 STORY-060 adds purchase timing and total acquisition estimates.
+
+STORY-061 expands price comparison to two additional Czech retailers.
