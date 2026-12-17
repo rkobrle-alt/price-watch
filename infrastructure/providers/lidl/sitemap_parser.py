@@ -70,6 +70,11 @@ def validate_sitemap_index_url(url: object) -> str:
     return url
 
 
+def accepts_brand_prefix(url: str) -> bool:
+    """PLAYTIVE toys may mention Parkside as a theme in their title."""
+    return not urlparse(url).path.casefold().startswith("/p/playtive-")
+
+
 def _parse_product_url(url: str) -> tuple[str, str] | None:
     try:
         parsed = urlparse(url)
@@ -80,7 +85,7 @@ def _parse_product_url(url: str) -> tuple[str, str] | None:
     if parsed.query or parsed.fragment:
         return None
     match = _PRODUCT_PATH.fullmatch(parsed.path)
-    if match is None:
+    if match is None or not accepts_brand_prefix(url):
         return None
     host = cast(str, parsed.hostname)
     canonical_url = urlunparse(("https", host.lower(), parsed.path, "", "", ""))

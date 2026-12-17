@@ -426,6 +426,7 @@ def _compose_catalog(
         seed_references=() if watch_source is None else watch_source.seed_references(),
         priority_ids=dashboard.target_ids if alerts is not None else None,
         due_urls=dashboard.diagnostics.due,
+        accepts_url=LidlParksideCatalog.accepts_brand_prefix,
     )
     return _HomeAssistantComposition(
         workflow=None,

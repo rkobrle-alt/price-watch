@@ -29,6 +29,7 @@ _SECOND_URL = "https://www.lidl.cz/p/parkside-second/p200"
 class _Catalog:
     id = LidlParksideProvider.id
     page_key = staticmethod(LidlParksideCatalog.page_key)
+    accepts_brand_prefix = staticmethod(LidlParksideCatalog.accepts_brand_prefix)
     calls = 0
 
     def __init__(self, http_client: object) -> None:

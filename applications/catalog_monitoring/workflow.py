@@ -35,6 +35,7 @@ class CatalogMonitoringWorkflow:
         seed_references: tuple[ProductReference, ...] = (),
         priority_ids: Callable[[], set[str]] | None = None,
         due_urls: Callable[[datetime], set[str]] | None = None,
+        accepts_url: Callable[[str], bool] | None = None,
     ) -> None:
         """Validate and retain injected catalog monitoring dependencies."""
         _validate_dependency(catalog, ("discover",), "catalog")
@@ -76,6 +77,7 @@ class CatalogMonitoringWorkflow:
         self._seed_references = seed_references
         self._priority_ids = priority_ids
         self._due_urls = due_urls
+        self._accepts_url = accepts_url
 
     def run(
         self,
@@ -124,13 +126,17 @@ class CatalogMonitoringWorkflow:
                 p.url for p in self._missing_page_store.load()
                 if p.provider_id == self._provider_id and timestamp < p.retry_at
             }
+        if self._missing_page_store is not None or self._accepts_url is not None:
             selection_limit = max(selection_limit, len(self._catalog_store.list_entries(self._provider_id)))
         refresh_references = self._refresh_store.list_refresh_batch(
             self._provider_id,
             selection_limit,
         )
         _validate_reference_result(refresh_references, "refresh store")
-        available = tuple(r for r in refresh_references if r.url not in blocked)
+        available = tuple(
+            r for r in refresh_references
+            if r.url not in blocked and (self._accepts_url is None or self._accepts_url(r.url))
+        )
         if self._priority_ids is not None and self._batch_size > 1:
             ids = self._priority_ids()
             first = tuple(r for r in available if r.external_id in ids)[:max(1, self._batch_size // 5)]

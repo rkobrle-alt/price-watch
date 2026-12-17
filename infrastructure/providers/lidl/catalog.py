@@ -11,6 +11,7 @@ from core.domain import ProviderId
 from infrastructure.http import BinaryHttpClient, HttpClientError
 from infrastructure.providers.lidl.provider import LidlParksideProvider
 from infrastructure.providers.lidl.sitemap_parser import (
+    accepts_brand_prefix,
     parse_product_references,
     parse_product_sitemap_location,
     validate_sitemap_index_url,
@@ -23,6 +24,7 @@ class LidlParksideCatalog:
     """Discover Parkside candidates from the published Lidl Czech sitemap."""
 
     id: ProviderId = LidlParksideProvider.id
+    accepts_brand_prefix = staticmethod(accepts_brand_prefix)
 
     @staticmethod
     def page_key(url: str) -> str:

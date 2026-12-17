@@ -1,3 +1,7 @@
+# 3.0.1
+
+- Skip PLAYTIVE toys mentioning Parkside during discovery and refresh of existing catalog entries.
+
 # 3.0.0
 
 - Add a personal shopping assistant with explained decisions, store savings and projected balance.
