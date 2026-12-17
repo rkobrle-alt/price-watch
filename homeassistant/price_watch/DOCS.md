@@ -1,5 +1,28 @@
 # Price Watch Home Assistant App
 
+## Pro vás ve verzi 2.9
+
+Záložka **Pro vás** nabízí až deset výrobků skladem. Bez rozpoznaného
+zájmu se ukáže označený obecný výběr podle slev. V části **Moje nákupy**
+zaznamenejte skutečný nákup. Samotné přidání do seznamu se nepočítá.
+
+Price Watch vychází z názvů výrobků na účtenkách za posledních 180 dní
+včetně dneška. Nákupy staré 0 až 29 dní mají váhu tři, 30 až 89 dní
+váhu dvě a ostatní váhu jedna. Každý řádek se započítá jednou bez ohledu
+na počet kusů. Přednost mají opakované zájmy a související příslušenství.
+Při shodě rozhoduje sleva a poté nižší cena. U každého tipu uvidíte důvod.
+Před nákupem ověřte rozměry a kompatibilitu v obchodě.
+
+Výběr vynechá skryté a rozbalené zboží, starší měření, nedostupné položky,
+již zakoupené výrobky a rozpoznané stejné modely. Respektuje nastavené
+kategorie a zbývající měsíční rozpočet v Kč. Posuzuje cenu jednoho kusu
+každého výrobku zvlášť. Pokud nic nevyhovuje, může zůstat prázdný.
+
+Výpočet probíhá v doplňku nad společnou evidencí nákupů této instalace.
+Po zrušení nákupu se tipy přepočítají. Při shodě přibude v týdenním
+e-mailu sekce **Pro vás podle nákupů**. Denní přehled, cenová upozornění
+a skóre výhodnosti se nemění.
+
 ## Porovnání obchodů v2.8
 
 Záložka **Porovnání obchodů** ukáže produkty z Lidl.cz, ke kterým jsme

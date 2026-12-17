@@ -468,4 +468,6 @@ a {
 .shopRow a {font-weight:650}
 .shopRow small {grid-column:1/-1}
 .shopComparison small {font-size:12px}
+.personalReason {font-size:14px;font-weight:650;border-left:3px solid #6caa4a;background:#e8f4dd;color:#214b2e;padding:8px 10px;margin:6px 0 12px;border-radius:0 8px 8px 0}
+.dark .personalReason {color:#dcf7c1;background:#254532}
 .shopComparison .priceWarning {font-size:13px}

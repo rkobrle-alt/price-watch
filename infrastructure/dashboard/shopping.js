@@ -30,6 +30,10 @@ async function changeShop(action, id, fields = {}) {
             displayMonths(fields.day.slice(0, 7));
         }
         renderShopping();
+        if (["buy","undo","budget"].includes(action)) {
+            const updated = await request("catalog").catch(() => null);
+            suggestions = updated?.recommendations ?? null;
+        }
         render();
         $("alert").textContent = action === "list" ? "Nákupní seznam uložen." : "Uloženo.";
     } catch (e) {

@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from core.advice import recommend
 from core.domain import Currency, Money, ProductId
 from core.pricing import PriceHistoryEngine
-from core.shopping import alternatives, compare_prices, compare_stores
+from core.shopping import alternatives, compare_prices, compare_stores, personal_picks
 from infrastructure.dashboard.shops import _refresh_stores, _store_data
 from core.state import LatestSnapshotReader, StateSnapshot, StateStoreError
 from core.watch import DigestWatchPolicy, DigestWatchPreferences, WatchProductPreference
@@ -214,7 +214,13 @@ class Dashboard:
                 drop=str(max(0, start - price)) if p.availability and s.timestamp <= now else "0",
             ))
         hidden = {LidlParksideCatalog.page_key(r["url"]) for r in items if r["hidden"]}
-        return {"items": items, "asOf": now.isoformat(), "calendar": _calendar(self, now, hidden), "shops": shops}
+        try:
+            picks = personal_picks(snapshots, policy, self.shopping.view(now), now)
+        except (OSError, ValueError, TypeError, KeyError, ArithmeticError):
+            logging.warning("Shopping recommendations unavailable")
+            picks = None
+        return {"items": items, "asOf": now.isoformat(), "calendar": _calendar(self, now, hidden),
+                "shops": shops, "recommendations": picks}
 
     def history(self, key: str, now: datetime) -> dict:
         """Return available same-currency daily closes and the existing value rating."""

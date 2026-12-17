@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 2.9 adds [purchase-based suggestions](homeassistant/price_watch/DOCS.md)
+to the dashboard and weekly mail.
+
 Version 2.8 adds [cross-shop price comparisons](homeassistant/price_watch/DOCS.md)
 for matching Parkside models from Lidl.cz and Hometrio.
 

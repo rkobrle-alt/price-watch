@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from html import escape
 
-from core.shopping import compare_prices, monthly_totals
+from core.shopping import compare_prices, monthly_totals, personal_picks
 from core.state import StateStoreError
 from core.watch import DigestWatchPolicy
 from infrastructure.dashboard.care import _maintain, _write
@@ -50,6 +50,9 @@ def _report(app, now):
                                      "Historická minima", "Znovu dostupné", "Vývoj oblíbených")}
     top, drops, lows, returns, favorites = groups.values()
     hidden, news = set(), []
+    ledger = app.shopping.view(now)
+    selection = personal_picks(current, policy, ledger, now)
+    suggested = []
     with closing(sqlite3.connect(app.path.as_uri() + "?mode=ro", uri=True)) as db:
         recent = _new_pages(db, now)
         for s in current:
@@ -70,6 +73,10 @@ def _report(app, now):
             url = _url(p.url)
             link = f'<a style="color:#135944" href="{url}">{name}</a>' if url else name
             line = f"{link} · <b>{price} Kč</b>"
+            key = str(p.id.value)
+            if selection["personal"] and key in selection["picks"]:
+                reason = selection["picks"][key]
+                suggested.append((-list(selection["picks"]).index(key), line + " · " + escape(reason), p.image_url, name))
             if page in recent:
                 news.append((recent[page], line + (" · nedostupné" if not p.availability else ""), p.image_url, name))
             delta = info["drop"]
@@ -87,6 +94,8 @@ def _report(app, now):
                 lows.append((delta, line, p.image_url, name))
             if info["returned"] and info["returned"] >= start:
                 returns.append((info["returned"], line + f" · po {info['minutes'] // 60} h", p.image_url, name))
+    if suggested:
+        groups["Pro vás podle nákupů"] = suggested
     if news:
         groups["Novinky za 7 dní"] = news
     upcoming = []
@@ -101,7 +110,7 @@ def _report(app, now):
     if upcoming:
         groups["Chystá se v prodejnách"] = upcoming
     today = now.astimezone(app.zone).date()
-    entries = [e for e in app.shopping.view(now)["entries"]
+    entries = [e for e in ledger["entries"]
                if (today - timedelta(days=6)).isoformat() <= e["day"] <= today.isoformat()]
     totals = monthly_totals(entries, None)
     saved = totals["savings"]

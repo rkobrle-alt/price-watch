@@ -26,6 +26,7 @@ const names = {
 };
 const views = {
     top: "TOP 10 dne",
+    personal: "Pro vás",
     all: "Katalog",
     shops: "Porovnání obchodů",
     cheaper: "Levnější alternativy",
@@ -44,6 +45,7 @@ const labels = {
     currency_mismatch: "Jiná měna",
 };
 let items = [],
+    suggestions = null,
     shopState = {},
     calendar = {events:[], status:"unavailable"},
     view = "top",
@@ -85,6 +87,7 @@ function visible(p, key) {
     if (p.hidden) return key === "hidden";
     return {
         all: true,
+        personal: !!suggestions?.picks[p.id],
         shops: p.shops.length > 0,
         cheaper: p.alternatives.some(a => +a.difference > 0),
         newPages: !!p.firstSeen,
@@ -132,7 +135,7 @@ function render() {
         }),
     );
     let rows = list.filter((p) => visible(p, view));
-    $("sort").hidden = ["top", "drops", "newPages", "upcoming"].includes(view);
+    $("sort").hidden = ["top", "personal", "drops", "newPages", "upcoming"].includes(view);
     if (view === "upcoming") {
         $("summary").textContent = "Připravované akce · " + future.length;
         const status = {unavailable:"Termíny se zatím nepodařilo ověřit.",cached:"Poslední kontrola selhala. Ukazujeme dříve ověřené termíny.",
@@ -162,12 +165,17 @@ function render() {
             })[order],
     );
     if (view === "newPages") rows.sort((a,b) => Date.parse(b.firstSeen) - Date.parse(a.firstSeen));
+    if (view === "personal" && suggestions) {
+        const order = Object.keys(suggestions.picks);
+        rows.sort((a,b) => order.indexOf(a.id) - order.indexOf(b.id));
+    }
     if (view === "shops") rows.sort((a,b) => shopPriority(b) - shopPriority(a));
     if (view === "top") rows = rows.slice(0, 10);
     $("summary").textContent = views[view] + " · " + rows.length;
     $("note").textContent =
         {
             top: "Nejlepší dostupné slevy od 50 bodů podle cenové historie. Při shodě rozhoduje novější kontrola.",
+            personal: personalNote(),
             drops: "Rozdíl mezi první a poslední dostupnou cenou během posledních 24 hodin.",
             shops: shopNote() + " Filtry a řazení vycházejí z nabídky Lidlu. Nejdřív ukazujeme srovnatelné ceny skladem.",
             cheaper: "Produkty, ke kterým jsme našli levnější nabídku stejného typu. Rozdíl počítáme z cen bez dopravy.",
@@ -180,7 +188,8 @@ function render() {
         $("cards").append(
             el(
                 "p",
-                "Žádné nabídky v tomto výběru. Zkus katalog nebo uprav filtry.",
+                view === "personal" ? "Žádné vhodné nabídky. Zkontrolujte filtry a zbývající rozpočet." :
+                    "Žádné nabídky v tomto výběru. Zkus katalog nebo uprav filtry.",
             ),
         );
     $("more").hidden = rows.length <= limit;
@@ -222,6 +231,14 @@ function eventCard(p) {
     link.rel = "noopener noreferrer";
     a.append(link);
     return a;
+}
+function personalNote() {
+    if (!suggestions) return "Nákupy nelze načíst. Zkuste Obnovit.";
+    const note = suggestions.personal ?
+        "Tipy podle nákupů za posledních 180 dní. Přednost mají častější a novější zájmy. Kompatibilitu ověřte v obchodě." :
+        "Obecný výběr podle slev. V části Moje nákupy zapište nákup, abychom mohli doporučit související výrobky.";
+    return note + (suggestions.remaining == null ? "" :
+        " Zůstatek na tento měsíc " + money(suggestions.remaining) + " · posuzujeme každý výrobek zvlášť.");
 }
 function shopPriority(p) {
     return Math.max(...p.shops.map(x => x.difference !== null ? 2 : x.available ? 1 : 0));
@@ -300,6 +317,7 @@ function card(p, index) {
         el("h3", p.name),
     );
     if (p.firstSeen) a.append(el("strong", "Novinka · " + date(p.firstSeen), "tag"));
+    if (view === "personal") a.append(el("div", suggestions.picks[p.id], "personalReason"));
     const price = el("div", money(p.price, p.currency), "price");
     if (+p.reference > +p.price)
         price.append(el("del", money(p.reference, p.currency)));
@@ -357,6 +375,7 @@ async function load() {
     const [data, saved] = await Promise.all([request("catalog"), request("shopping").catch(() => null)]);
     ledger = saved;
     items = data.items;
+    suggestions = data.recommendations;
     shopState = data.shops;
     calendar = data.calendar;
     asOf = data.asOf;
@@ -447,6 +466,7 @@ async function detail(p, previous = null, compare = false) {
     if (previous) $("info").prepend(button("← Zpět k porovnání", () => detail(previous, null, true), "returnCompare"));
     if (p.shops.length) $("info").append(shopComparison(p));
     relatedProducts(p);
+    if (suggestions?.picks[p.id]) $("info").append(el("p",suggestions.picks[p.id],"personalReason"));
     if (/^https:\/\/(www\.)?lidl\.cz\//i.test(p.url)) {
         const link = el("a", "Otevřít na Lidl.cz ↗");
         link.href = p.url;

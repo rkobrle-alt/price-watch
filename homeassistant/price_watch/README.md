@@ -1,5 +1,7 @@
 # Price Watch
 
+Open Pro vás to see recommendations based on your recorded purchases.
+
 Open Porovnání obchodů to compare matching Czech listings, stock and prices.
 
 Open Levnější alternativy or use the comparison button on a product card

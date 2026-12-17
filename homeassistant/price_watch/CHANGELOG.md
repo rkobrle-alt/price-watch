@@ -1,3 +1,9 @@
+# 2.9.0
+
+- Recommend relevant products using the last 180 days of recorded purchases.
+- Show reasons, respect monthly budgets and recalculate after undo.
+- Include matched suggestions in weekly HTML mail.
+
 # 2.8.0
 
 - Compare Lidl.cz and Hometrio by product type, model and revision.
