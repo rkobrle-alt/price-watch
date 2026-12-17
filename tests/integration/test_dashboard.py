@@ -97,7 +97,7 @@ def test_ingress_routes_and_restricted_edits(catalog, monkeypatch):
             result = response.status, response.read()
             client.close()
             return result
-        for path in ("/", "/style.css", "/app.js", "/catalog", "/history/" + key):
+        for path in ("/", "/style.css", "/app.js", "/advisor.js", "/catalog", "/history/" + key):
             assert call(path)[0] == 200
         assert call("/../options.json")[0] == 404
         assert call("/edit", "{}")[0] == 403

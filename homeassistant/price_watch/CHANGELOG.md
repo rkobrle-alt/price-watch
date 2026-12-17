@@ -1,3 +1,9 @@
+# 3.1.0
+
+- Estimate 7, 14 and 30 day prices and compare delivered baskets.
+- Track equipment and estimate missing batteries and chargers.
+- Extend historical alerts and show monthly and annual savings.
+
 # 3.0.1
 
 - Skip PLAYTIVE toys mentioning Parkside during discovery and refresh of existing catalog entries.

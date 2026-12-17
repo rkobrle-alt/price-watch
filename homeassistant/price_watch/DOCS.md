@@ -1,12 +1,22 @@
 # Price Watch Home Assistant App
 
+## Chytrý nákupní poradce
+
+- **Kdy nakoupit** v detailu produktu ukazuje odhad ceny za 7, 14 a 30 dní, četnost poklesů během období a orientační jistotu. Základem je medián poměrů koncové a počáteční ceny ve stejně dlouhých nepřekrývajících se obdobích za poslední rok. Pro odhad jsou nutná čtyři období s alespoň 85 % dní a oběma krajními cenami. Pro návrh čekání je nutných osm období. Odhad nezaručuje budoucí cenu.
+- **Asistent → Doprava** umožňuje zadat sazby za objednávku a hranice pro dopravu zdarma u Lidlu a Hometrio. Do nastavení obou sazeb se počítá bez dopravy. Rozbalením celého seznamu uvidíte i položky mimo doporučený výběr. Jeden druh výrobku se nakupuje v jednom obchodě. U nejvýše 16 volně přiřaditelných položek se sazbami porovnáváme všechna rozdělení, nad tuto hranici tři varianty. Rozpočtový výběr zachovává přednost cílových cen.
+- **Příležitosti** u oblíbených výrobků a cenových cílů využijí i výrazný pokles proti obvyklé ceně bez slevové cenovky. Platí nastavený práh mimořádné slevy a výborné hodnocení. Opakované samostatné upozornění na rekord během týdne vyžaduje další pokles alespoň o 3 %. Detail upozorní na rozdíl mezi deklarovanou a pozorovanou slevou alespoň o 10 procentních bodů.
+- **Moje dílna** je v Asistentovi. Přes detail výrobku můžete potvrdit systém X12V Team nebo X20V Team, případně uložit vlastní nářadí, nabíječky a baterie. U nářadí bez baterie se odhad kompletu řídí systémem, výbavou a dostupnými nabídkami. Ověřte kompatibilitu podle návodu. Příslušenství se do košíku samo nepřidává.
+- **Moje nákupy → Centrum úspor** ukazuje měsíc a příslušný rok, výdaje, úsporu oproti obvyklým cenám a nákup s největší úsporou. Potenciální úspora z porovnání obchodů zůstává oddělená od nákupů s účtenkou.
+
+Nastavení dopravy a výbavy je společné pro instalaci a ukládá se lokálně.
+
 ## Osobní nákupní asistent
 
 V záložce **Asistent** přidejte výrobek z tipů nebo katalogu. V **Moje nákupy** nastavte množství a případně měsíční rozpočet. Po návratu uvidíte doporučený nákup, rozdíl proti Lidlu a zůstatek po nákupu.
 
 - **Koupit** má přednost při splnění cílové ceny, potom u výrobků bez cíle od 75 bodů podle historie Lidlu.
 - **Počkat** znamená cenu nad cílem nebo nižší skóre. **Odložit** ukazuje, kolik v rozpočtu chybí na celé množství. **Ověřit** označuje chybějící nebo nespolehlivé podklady.
-- Do odhadu vstupují dostupné ceny Lidlu do jedné hodiny. Levnější Hometrio se započítá jen při shodě modelu a výbavy a úspěšné kontrole do šesti hodin. Doprava se nepřičítá. Cíl v Asistentovi se hodnotí proti levnější ceně, původní upozornění zůstávají vázaná na Lidl.
+- Do odhadu vstupují dostupné ceny Lidlu do jedné hodiny. Hometrio se započítá jen při shodě modelu a výbavy a úspěšné kontrole do šesti hodin. Cíl za kus nezahrnuje dopravné. Původní upozornění zůstávají vázaná na Lidl.
 - Přes název otevřete detail a alternativy. Skutečnou částku podle účtenky potvrďte přes **Zakoupeno**. Asistent nic neobjednává. Po delší době použijte **Obnovit**.
 
 Plán je společný pro uživatele téže instalace. Bez historie nákupů jsou k dispozici obecné tipy.

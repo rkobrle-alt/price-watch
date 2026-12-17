@@ -620,3 +620,5 @@ verified maintenance and a weekly shopping report.
 2.9.0 — STORY-058 recommends related products using local purchases.
 
 3.0.0 — STORY-059 plans purchases across stores within the current budget.
+
+3.1.0 — STORY-060 adds timing, delivered prices, equipment and savings insights.

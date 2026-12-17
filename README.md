@@ -1,5 +1,8 @@
 # Price Watch Platform
 
+Version 3.1 adds purchase timing, delivery fees, historical discount alerts,
+equipment tracking and monthly and annual savings. See the [Czech guide](homeassistant/price_watch/DOCS.md).
+
 The [personal shopping assistant](homeassistant/price_watch/DOCS.md) plans purchases
 using price targets, comparable store offers and the remaining monthly budget.
 

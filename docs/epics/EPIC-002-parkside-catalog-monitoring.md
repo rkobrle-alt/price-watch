@@ -225,3 +225,5 @@ STORY-057 compares the same model across stores.
 STORY-058 adds explainable personal shopping recommendations.
 
 STORY-059 combines targets, store prices and spending into a daily plan.
+
+STORY-060 adds purchase timing and total acquisition estimates.

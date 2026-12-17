@@ -128,6 +128,7 @@ function renderShopping() {
     $("receipts").replaceChildren(...lines.map(receipt));
     if (!lines.length) $("receipts").append(el("p","V tomto měsíci zatím nemáte zapsaný nákup.","muted"));
     renderPlan(month === ledger.today.slice(0,7), remaining);
+    renderSavings(month);
     if (!$("assistant").hidden) renderAssistant();
 }
 
@@ -156,12 +157,16 @@ function evaluateLine(id, line, p, stores, now) {
     if (!recent(p.observed,1))
         return {...result,reason:"Cena je starší než hodinu nebo má neplatný čas"};
     let unit = cents(p.price);
+    result.lidl = unit * line.qty;
     if (stores.status === "ok" && recent(stores.checked,6)) {
         for (const x of p.shops) {
             const price = cents(x.price);
-            if (x.available && !x.uncertain && x.difference != null && price > 0 && price < unit) {
-                unit = price;
-                result.shop = x.shop;
+            if (x.available && !x.uncertain && x.difference != null && price > 0) {
+                result.other = Math.min(result.other ?? Infinity,price*line.qty);
+                if (price < unit) {
+                    unit = price;
+                    result.shop = x.shop;
+                }
             }
         }
     }
@@ -178,30 +183,40 @@ function evaluateLine(id, line, p, stores, now) {
         reason:"Lidl · " + p.score + "/100 · " + p.reason};
 }
 
-function purchasePlan(catalog, list, stores, remaining, now) {
+function purchasePlan(catalog, list, stores, remaining, now, rates = null) {
     const rows = Object.entries(list).map(([id,line]) => evaluateLine(id,line,catalog.get(id),stores,now));
     rows.sort((a,b) => Number(!!b.hit)-Number(!!a.hit) ||
         (b.p?.score ?? -1)-(a.p?.score ?? -1) || a.id.localeCompare(b.id));
-    let sum = 0, saving = 0, count = 0, missing = 0, total = 0;
-    for (const row of rows) {
-        if (row.cost == null) missing++;
-        else total += row.cost;
-        if (row.decision !== "Koupit") continue;
-        if (remaining != null && sum + row.cost > remaining) {
+    const priced = rows.filter(r=>r.cost != null);
+    const full = routeBasket(priced,rates,false);
+    const candidates = rows.filter(r=>r.decision==="Koupit");
+    const together = routeBasket(candidates,rates);
+    const fits = remaining == null || together.sum <= remaining;
+    const selected = fits ? candidates : [];
+    let route = fits ? together : routeBasket([],rates);
+    for (const row of fits ? [] : candidates) {
+        const next = routeBasket([...selected,row],rates);
+        if (remaining != null && next.sum > remaining) {
             row.decision = "Odložit";
-            row.reason += " · Do rozpočtu chybí " + czk(sum + row.cost - remaining);
+            row.reason += " · Do rozpočtu chybí " + czk(next.sum - remaining);
             continue;
         }
-        sum += row.cost;
-        saving += row.saving;
-        count++;
+        route = next;
+        selected.push(row);
     }
-    return {rows,sum,saving,count,missing,total};
+    for (const row of selected) {
+        const external = route.choice.has(row.id);
+        row.shop = external ? "Hometrio" : "Lidl.cz";
+        row.cost = external ? row.other : row.lidl;
+        row.saving = row.lidl-row.cost;
+    }
+    return {rows,sum:route.sum,saving:route.allL-route.sum,count:selected.length,
+        missing:rows.length-priced.length,total:full.sum,route,full};
 }
 
 function renderPlan(current, remaining) {
     const {rows,sum,missing,count,total} = purchasePlan(new Map(items.map(p=>[p.id,p])),
-        ledger.items,shopState,remaining,Date.now());
+        ledger.items,shopState,remaining,Date.now(),ledger.shipping);
     $("planned").replaceChildren();
     for (const {id,line,p,cost,shop,decision,reason} of rows) {
         const row = el("div","","sheet line");
@@ -232,7 +247,7 @@ function renderPlan(current, remaining) {
         row.append(info,controls);
         $("planned").append(row);
     }
-    $("planTotal").textContent = "Ověřené ceny bez dopravy · " + czk(total);
+    $("planTotal").textContent = (ledger.shipping ? "Celý seznam s dopravou · " : "Ověřené ceny bez dopravy · ") + czk(total);
     $("suggest").textContent = (!current ? "Seznam je aktuální. Pro doporučení zvolte aktuální měsíc." :
         "Asistent doporučuje " + count + " položek za " + czk(sum) +
         (remaining == null ? " bez omezení rozpočtem." : " v rámci rozpočtu.")) +
@@ -257,7 +272,10 @@ function assistantCard(row, tip) {
     if (cost != null) {
         info.append(el("b",shop + " · " + line.qty + " ks · " + czk(cost)),
             el("small","Kontrola " + date(saving ? shopState.checked : p.observed),"muted"));
-        if (saving) info.append(el("div","O " + czk(saving) + " méně než na Lidl.cz","personalReason"));
+        if (saving > 0) info.append(el("div","O " + czk(saving) + " méně než na Lidl.cz","personalReason"));
+        if (saving < 0) info.append(el("div","Vyšší cena za zboží se vyplatí díky dopravě.","muted"));
+        const kit = accessoryAdvice(p,ledger.gear,items,Date.now(),cost,line.qty,ledger.systems);
+        if (kit) info.append(el("div",kit,"personalReason"));
     }
     info.append(el("div",reason,"muted"));
     if (p?.alternatives.length && !p.hidden)
@@ -275,7 +293,10 @@ function renderAssistant() {
     const remaining = balance == null ? null : cents(balance);
     const catalog = new Map(items.map(p=>[p.id,p]));
     const now = Date.now();
-    const plan = purchasePlan(catalog,ledger.items,shopState,remaining,now);
+    const plan = purchasePlan(catalog,ledger.items,shopState,remaining,now,ledger.shipping);
+    rateControls();
+    renderRoutes(plan);
+    renderWorkshop();
     $("planDate").textContent = "Katalog načten " + date(asOf);
     $("estimate").replaceChildren();
     for (const [label,value] of [
@@ -288,7 +309,8 @@ function renderAssistant() {
         $("estimate").append(tile);
     }
     $("method").textContent = "Přednost mají splněné cíle, pak nabídky bez cíle od 75 bodů. " +
-        "Počítáme celé položky bez dopravy. Před nákupem ověřte cenu a balení. " +
+        (ledger.shipping ? "Doprava podle vašeho nastavení. " : "Ceny bez dopravy. ") +
+        "Volitelné příslušenství je mimo rozpočet. Před nákupem ověřte cenu a balení. " +
         "Celý seznam s ověřenou cenou · " + czk(plan.total) +
         (plan.missing ? " · Mimo součet " + plan.missing : "");
     const decisions = $("decisions");

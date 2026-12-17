@@ -57,6 +57,23 @@ class _Shopping:
         if not isinstance(key, str):
             raise ValueError
         items = state["items"]
+        if action == "shipping":
+            rates = {}
+            for shop in ("lidl", "hometrio"):
+                rate = cmd.get(shop)
+                if not isinstance(rate, dict):
+                    raise ValueError
+                rates[shop] = dict(fee=_amount(rate.get("fee")),
+                                   free=None if rate.get("free") is None else _amount(rate["free"]))
+            state["shipping"] = rates
+            return
+        if action == "resetShipping":
+            state.pop("shipping", None)
+            return
+        if action == "disown":
+            if not state.get("gear", {}).pop(key, None):
+                raise ValueError
+            return
         if action == "budget":
             if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", key) or "amount" not in cmd:
                 raise ValueError
@@ -77,7 +94,7 @@ class _Shopping:
             del items[key]
             return
         qty = cmd.get("qty")
-        if action not in ("list", "buy") or type(qty) is not int or not 1 <= qty <= 999:
+        if action not in ("list", "buy", "own", "system") or type(qty) is not int or not 1 <= qty <= 999:
             raise ValueError
         identifier = ProductId(UUID(key))
         store = SqliteStateStore(self.path)
@@ -85,6 +102,15 @@ class _Shopping:
         if not snapshot or str(identifier.value) != key or snapshot.product.currency != Currency.CZK:
             raise ValueError
         name = snapshot.product.name
+        if action in ("own", "system"):
+            family, kind = cmd.get("family"), cmd.get("kind")
+            if family not in ("12", "20", "?") or kind not in ("tool", "battery", "charger"):
+                raise ValueError
+            if action == "system":
+                state.setdefault("systems", {})[key] = family
+                return
+            state.setdefault("gear", {})[key] = dict(name=name, family=family, kind=kind, qty=qty)
+            return
         if action == "list":
             items[key] = dict(name=name, qty=qty)
             return

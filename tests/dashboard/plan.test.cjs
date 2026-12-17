@@ -4,7 +4,9 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 const source = fs.readFileSync(path.resolve(__dirname,"../../infrastructure/dashboard/shopping.js"),"utf8");
-const plan = vm.runInNewContext(source + "\npurchasePlan");
+const advisor = fs.readFileSync(path.resolve(__dirname,"../../infrastructure/dashboard/advisor.js"),"utf8");
+const {purchasePlan:plan,horizons,identifyGear,accessoryAdvice,savingsSummary} = vm.runInNewContext(
+    source + "\n" + advisor + "\n({purchasePlan,horizons,identifyGear,accessoryAdvice,savingsSummary})");
 const now = Date.parse("2026-12-17T10:00:00Z");
 const base = {currency:"CZK",price:"80.10",observed:new Date(now).toISOString(),
     available:true,score:75,shops:[],targetCurrency:"CZK"};
@@ -52,4 +54,71 @@ test("respect target and score thresholds and zero budget",()=>{
     assert.equal(run([{}],-10).sum,0);
     assert.equal(run([{}]).sum,8010);
     assert.equal(run([]).count,0);
+});
+
+function basket(values,rates,remaining=null) {
+    const catalog = new Map(), list = {};
+    for (const [i,[price,alt,target]] of values.entries()) {
+        catalog.set(String(i),{...base,price,target,shops:alt ? [{...offer,price:alt}] : []});
+        list[i]={qty:1};
+    }
+    return plan(catalog,list,store,remaining,now,rates);
+}
+const rates = {lidl:{fee:"50",free:"200"},hometrio:{fee:"40",free:"180"}};
+test("delivery can outweigh a discount or reward a split",()=>{
+    assert.equal(basket([[100,90],[100]],rates).sum,20000);
+    const split = basket([[200,90],[200]],rates);
+    assert.equal(split.sum,33000);
+    assert.equal(split.route.shipping,4000);
+    assert.equal(split.saving,7000);
+    assert.equal(basket([[100,90]],rates,12999).count,0);
+    assert.equal(basket([[190],[10]],rates,20000).count,2);
+    assert.equal(basket([[100,90,95],[100]],rates).sum,28000);
+    assert.equal(basket([[100,90],[100,91]],rates).sum,18100);
+    assert.equal(basket(Array(17).fill([100,90]),rates).route.exact,false);
+});
+test("compare all routes with independent enumeration",()=>{
+    for (let n=1;n<9;n++) {
+        const values = Array.from({length:n},(_,i)=>[21+i*7,55-i*4]);
+        let best=Infinity;
+        for(let mask=0;mask<2**n;mask++) {
+            let l=0,h=0;
+            values.forEach(([a,b],i)=>{if(mask & (1<<i)) h+=b; else l+=a;});
+            best=Math.min(best,l+h+(l && l<200 ? 50 : 0)+(h && h<180 ? 40 : 0));
+        }
+        assert.equal(basket(values,rates).sum,best*100);
+    }
+});
+test("three horizons require real, sufficiently dense observations",()=>{
+    const pts=Array.from({length:365},(_,i)=>[new Date(now-(364-i)*86400000).toISOString().slice(0,10),500-i]);
+    for (const h of horizons(pts,136)) {
+        assert.equal(h.probability,100);
+        assert.ok(h.estimate<136);
+        assert.ok(h.confidence);
+    }
+    assert.equal(horizons(pts.slice(-20),136)[0].estimate,undefined);
+    assert.equal(horizons(pts.filter((_,i)=>i%2),136)[1].estimate,undefined);
+});
+test("match confirmed systems and account for owned accessories",()=>{
+    const p={name:"X20V Team vrtačka bez akumulátoru a nabíječky",id:"tool"};
+    const catalog=["Akumulátor PAP 20 B3","Nabíječka PLG 20 A1","Akumulátor PAPK 12"].map(
+        (name,i)=>({...base,name,price:[200,150,50][i]}));
+    assert.equal(identifyGear(catalog[2].name).family,"12");
+    assert.equal(identifyGear("Aku pila 20 V").family,"?");
+    assert.equal(identifyGear("X12V Team X20V Team").family,"?");
+    assert.ok(accessoryAdvice(p,{},catalog,now,10000,1).includes("450"));
+    const gear={a:{kind:"battery",family:"20",qty:1}};
+    assert.ok(accessoryAdvice(p,gear,catalog,now,10000,1).includes("250"));
+    assert.ok(accessoryAdvice(p,gear,catalog,now+3600001,10000,1).includes("chybí cena"));
+});
+test("only comparable receipts count toward realised savings",()=>{
+    const entries=[{paid:"80",baseline:"100",day:"2026-01-03",name:"A"},
+        {paid:"110",baseline:"100",day:"2026-02-01"},{paid:"7",baseline:null,day:"2026-01-03"}];
+    const year=savingsSummary(entries,"2026");
+    assert.equal(year.spent,19700);
+    assert.equal(year.saved,1000);
+    assert.equal(year.percent,5);
+    assert.equal(year.best.name,"A");
+    assert.equal(savingsSummary(entries,"2026-01").percent,20);
+    assert.equal(savingsSummary(entries,"2025").percent,null);
 });

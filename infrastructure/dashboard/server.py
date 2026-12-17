@@ -13,6 +13,7 @@ from core.state import StateStoreError
 from infrastructure.dashboard.catalog import Dashboard
 
 _ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+           "/advisor.js": ("advisor.js", "text/javascript"),
            "/style.css": ("style.css", "text/css"), "/shopping.js": ("shopping.js", "text/javascript")}
 
 

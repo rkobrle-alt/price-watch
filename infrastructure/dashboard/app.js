@@ -465,6 +465,7 @@ async function detail(p, previous = null, compare = false) {
     );
     if (previous) $("info").prepend(button("← Zpět k porovnání", () => detail(previous, null, true), "returnCompare"));
     if (p.shops.length) $("info").append(shopComparison(p));
+    if (ledger && p.currency === "CZK") gearControls(p);
     relatedProducts(p);
     if (suggestions?.picks[p.id]) $("info").append(el("p",suggestions.picks[p.id],"personalReason"));
     if (/^https:\/\/(www\.)?lidl\.cz\//i.test(p.url)) {
@@ -579,6 +580,7 @@ function chart(p, h) {
         };
     box.replaceChildren();
     if (h.comparison) comparison(box, p, h.comparison);
+    timing(box,p,h);
     if (h.outlook) showOutlook(box, h.outlook, p.currency, h.rating);
     box.append(el("h3", "Vývoj ceny · " + ratings[h.rating]));
     if (!pts.length) {

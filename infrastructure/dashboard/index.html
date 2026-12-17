@@ -6,6 +6,7 @@
         <title>Price Watch · Parkside</title>
         <link rel="stylesheet" href="style.css" />
         <script defer src="shopping.js"></script>
+        <script defer src="advisor.js"></script>
         <script defer src="app.js"></script>
     </head>
     <body>
@@ -50,8 +51,20 @@
                     <div id="estimate" aria-live="polite"></div>
                 </div>
                 <div class="line"><h2>Váš výběr</h2><button id="adjust">Upravit seznam a rozpočet</button></div>
+                <details class="sheet" id="delivery">
+                    <summary>Doprava a hranice pro doručení zdarma</summary>
+                    <p class="muted">Zadejte cenu za jednu objednávku v Kč. Prázdná hranice znamená, že se doprava platí vždy.</p>
+                    <form id="rates">
+                        <div id="rateFields"></div>
+                        <div class="line"><button class="primary">Uložit dopravu</button>
+                        <button type="button" id="clearRates">Počítat bez dopravy</button></div>
+                    </form>
+                </details>
+                <div id="routes"></div>
                 <p id="method" class="muted"></p>
                 <div id="decisions"></div>
+                <h2>Moje dílna</h2>
+                <div id="workshop" class="sheet"></div>
                 <h2>Další tipy</h2>
                 <p class="muted">Oblíbené, hlídané a doporučené produkty se do plánu započtou až po přidání na seznam.</p>
                 <div id="ideas"></div>
@@ -71,6 +84,8 @@
                     <progress id="usage" aria-label="Čerpání rozpočtu" hidden></progress>
                     <p class="muted" id="coverage"></p>
                 </div>
+                <h2>Centrum úspor</h2>
+                <div id="savings"></div>
                 <div class="line"><h2>Nákupní seznam</h2><strong id="planTotal"></strong></div>
                 <p id="suggest" class="muted"></p>
                 <div id="planned"></div>

@@ -481,3 +481,15 @@ a {
 .personalReason {font-size:14px;font-weight:650;border-left:3px solid #6caa4a;background:#e8f4dd;color:#214b2e;padding:8px 10px;margin:6px 0 12px;border-radius:0 8px 8px 0}
 .dark .personalReason {color:#dcf7c1;background:#254532}
 .shopComparison .priceWarning {font-size:13px}
+#savings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+#savings > p {grid-column:1/-1}
+#savings .price,.timing small {display:block;margin:5px 0}
+#rates label,.gearControls label {display:grid;gap:4px;flex:1 1 124px;font-size:13px}
+#rates input,.gearControls input,.gearControls select {width:100%;min-width:0}
+#rateFields .line,#rates .line,.gearControls label,.gearControls input {margin:10px 0}
+#rateFields b {flex:1 1 90px}
+#workshop .line {border-top:1px solid #79988d55;padding:10px 0}
+#workshop .itemName {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#routes .comparisonRow {padding:6px 0}
+#routes .comparisonRow:last-of-type {border-top:1px solid #79988d55;font-weight:bold}
+.timing {overflow-wrap:anywhere}

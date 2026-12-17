@@ -4,6 +4,7 @@ import json
 import logging
 from dataclasses import asdict
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -95,13 +96,24 @@ class SmartAlerts:
             assessment = evidence.get(p.id)
             recent = self.store.history(p.id, limit=2) if assessment else ()
             previous = recent[-2] if len(recent) == 2 else None
+            historical = bool(assessment and assessment.prior_days >= 7
+                              and assessment.saving_vs_usual_percent is not None
+                              and assessment.saving_vs_usual_percent >= self.threshold.value
+                              and policy.is_watched(p))
             event = decide_alert(s, previous, policy, self.threshold,
-                                 assessment and assessment.rating, now, prior)
+                                 assessment and assessment.rating, now, prior, historical=historical)
             extra = reasons.get(p.id) if state.get("watch:" + key) != s.timestamp.isoformat() else None
+            last = state.get("low:" + key)
+            if (extra and extra.startswith("Nové historické minimum") and last
+                    and now - datetime.fromisoformat(last[0]) < timedelta(days=7)
+                    and p.currency.value == last[2] and p.current_price.amount > Decimal(last[1]) * Decimal("0.97")):
+                extra = None
             if event.target or event.deal or extra:
                 heading = "Cílová cena dosažena" if event.target else "Mimořádná sleva" if event.deal else ""
                 if event.target and event.deal:
                     heading = "Cílová cena dosažena i mimořádná sleva"
+                if event.deal and historical:
+                    heading += f" · {assessment.saving_vs_usual_percent:.0f} % pod obvyklou cenou"
                 if extra:
                     heading = " · ".join(filter(None, (heading, extra)))
                 groups.setdefault(heading, []).append((s, event, prior))
@@ -120,6 +132,9 @@ class SmartAlerts:
                     state[str(s.product.id.value)] = asdict(event.state)
                     if s.product.id in reasons:
                         state["watch:" + str(s.product.id.value)] = s.timestamp.isoformat()
+                        if "Nové historické minimum" in heading:
+                            state["low:" + str(s.product.id.value)] = [
+                                now.isoformat(), str(s.product.current_price.amount), s.product.currency.value]
                 self._save(state, file)
                 try:
                     channel.send_alert(digest, heading)
@@ -127,6 +142,11 @@ class SmartAlerts:
                     for s, event, prior in batch:
                         state[str(s.product.id.value)] = asdict(AlertState(prior.target, prior.deal, event.deal))
                         state.pop("watch:" + str(s.product.id.value), None)
+                        low_key = "low:" + str(s.product.id.value)
+                        if low_key in original:
+                            state[low_key] = original[low_key]
+                        else:
+                            state.pop(low_key, None)
                     self._save(state, file)
                     _LOG.warning("Smart alert rejected before execution")
                 except NotificationError:
