@@ -15,7 +15,7 @@ _SITEMAP_LOCATION = f"{{{_SITEMAP_NAMESPACE}}}sitemap/{{{_SITEMAP_NAMESPACE}}}lo
 _PRODUCT_LOCATION = f"{{{_SITEMAP_NAMESPACE}}}url/{{{_SITEMAP_NAMESPACE}}}loc"
 _PRODUCT_SITEMAP_PATH = "/p/export/CZ/cs/product_sitemap.xml.gz"
 _PRODUCT_PATH = re.compile(
-    r"^/p/(?P<slug>(?i:[^/]*parkside[^/]*))/(?P<external_id>p[0-9]+)$",
+    r"^/p/(?i:parkside)(?:-[^/]+)?/(?P<external_id>p[0-9]+)$",
 )
 _LIDL_HOSTS = {"lidl.cz", "www.lidl.cz"}
 
@@ -71,8 +71,9 @@ def validate_sitemap_index_url(url: object) -> str:
 
 
 def accepts_brand_prefix(url: str) -> bool:
-    """PLAYTIVE toys may mention Parkside as a theme in their title."""
-    return not urlparse(url).path.casefold().startswith("/p/playtive-")
+    """Recheck legacy discoveries, preserving explicit watches without a brand slug."""
+    path = urlparse(url).path
+    return "parkside" not in path.casefold() or _PRODUCT_PATH.fullmatch(path) is not None
 
 
 def _parse_product_url(url: str) -> tuple[str, str] | None:
@@ -85,7 +86,7 @@ def _parse_product_url(url: str) -> tuple[str, str] | None:
     if parsed.query or parsed.fragment:
         return None
     match = _PRODUCT_PATH.fullmatch(parsed.path)
-    if match is None or not accepts_brand_prefix(url):
+    if match is None:
         return None
     host = cast(str, parsed.hostname)
     canonical_url = urlunparse(("https", host.lower(), parsed.path, "", "", ""))

@@ -221,6 +221,11 @@ def test_discover_rejects_noncanonical_product_candidates() -> None:
         "https://[invalid/p/parkside-tool/p13",
         "https://www.lidl.cz/p/playtive-drevene-choditko-sekacka-parkside-s-aktivitami/p100387321",
         "https://www.lidl.cz/p/PLAYTIVE-PARKSIDE/p999",
+        "https://www.lidl.cz/p/lupilu-detske-naradi-parkside/p100413010",
+        "https://www.lidl.cz/p/lupilu-detska-kuchynka-detsky-dilensky-ponk-parkside/p100412785",
+        "https://www.lidl.cz/p/new-brand-parkside-tool/p999",
+        "https://www.lidl.cz/p/parksideplus-tool/p14",
+        "https://www.lidl.cz/p/notparkside/p15",
     )
     client = _client_for_product_xml(_urlset(*invalid, valid))
 

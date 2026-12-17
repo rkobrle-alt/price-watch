@@ -1,6 +1,7 @@
 """Translate Lidl product-page JSON-LD into Domain products."""
 
 import json
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -20,6 +21,10 @@ from core.domain import (
 
 class LidlProductDataError(ValueError):
     """Report invalid or unsupported Lidl structured product data."""
+
+
+class LidlBrandMismatch(LidlProductDataError):
+    """A known foreign brand is not a transient price parsing failure."""
 
 
 class _JsonLdExtractor(HTMLParser):
@@ -118,8 +123,8 @@ def _to_product(
     sku = _required_text(data.get("sku"), "sku")
     name = _required_text(data.get("name"), "name")
     brand = _brand_name(data.get("brand"))
-    if not brand.casefold().startswith("parkside"):
-        raise LidlProductDataError("brand is not Parkside")
+    if not re.match(r"parkside(?:®)?(?:\s|$)", brand.casefold()):
+        raise LidlBrandMismatch("brand is not Parkside")
 
     offer = _first_offer(data.get("offers"))
     amount = _price(offer.get("price"))

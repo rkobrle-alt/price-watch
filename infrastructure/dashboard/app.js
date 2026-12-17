@@ -742,6 +742,7 @@ async function diagnostics() {
             reportRows(box, [
                 ["Úspěšné kontroly", s.success + " z " + s.checked],
                 ["Chyby připojení",s.network], ["Nečitelná data",s.malformed],
+                ["Vynecháno kvůli značce",s.foreign_brand ?? 0],
                 ["Nenalezené stránky v cyklu",s.removed], ["Celkem odložených stránek",s.missing],
                 ["Načteno z katalogu",s.discovered], ["Poslední běžný počet",s.baseline],
                 ["Ceny starší než 24 hodin",s.stale], ["Bez fotografie",s.no_photo],

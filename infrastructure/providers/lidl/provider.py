@@ -18,11 +18,20 @@ from core.provider import (
 )
 from infrastructure.http import HttpClientError, HttpResourceNotFoundError, TextHttpClient
 from infrastructure.providers.lidl.parser import (
+    LidlBrandMismatch,
     LidlProductDataError,
     parse_lidl_product,
 )
 
 _PRODUCT_PATH = re.compile(r"/.+/p\d+")
+
+
+class LidlForeignBrandError(ProviderDataError):
+    """Identify a page that should not enter the rapid retry queue."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__(f"{url}: brand is not Parkside")
+        self.url = url
 
 
 class LidlParksideProvider:
@@ -67,6 +76,8 @@ class LidlParksideProvider:
                 errors.append(ProviderProductNotFoundError(f"{url}: {error}", url))
             except HttpClientError as error:
                 errors.append(ProviderTransportError(f"{url}: {error}"))
+            except LidlBrandMismatch:
+                errors.append(LidlForeignBrandError(url))
             except LidlProductDataError as error:
                 errors.append(ProviderDataError(f"{url}: {error}"))
 

@@ -185,6 +185,8 @@ def test_parser_rejects_missing_or_malformed_product_json_ld(
         ({"name": None}, "name"),
         ({"brand": {}}, "brand"),
         ({"brand": "Other"}, "not Parkside"),
+        ({"brand": "PARKSIDEPLUS"}, "not Parkside"),
+        ({"brand": "LUPILU®"}, "not Parkside"),
         ({"offers": []}, "offer"),
         ({"offers": "none"}, "offer"),
         ({"offers": {"price": True, "priceCurrency": "CZK", "availability": "InStock"}}, "price"),

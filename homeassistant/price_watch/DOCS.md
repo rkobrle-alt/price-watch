@@ -1,5 +1,11 @@
 # Price Watch Home Assistant App
 
+## Ověření značky při výběru produktů
+
+Při automatickém načítání mapy Lidlu vybírá Price Watch adresy, ve kterých je prvním slovem názvu za `/p/` značka Parkside. Pravidlo platí i pro dříve nalezené adresy s motivem Parkside a jejich čekající kontroly. Historie cen zůstává zachována.
+
+Při čtení stránky se samostatně ověří značka produktu. Pokud stránka uvádí jinou značku, diagnostika ji eviduje jako **Vynecháno kvůli značce** a vynechá rychlé opakování. Chybějící údaje a chyby spojení se nadále kontrolují opakovaně.
+
 ## Přímé odkazy do Price Watch
 
 Pro denní a týdenní přehled i cenová upozornění lze nastavit `dashboard_url`. Otevřete v Home Assistantu aplikaci Price Watch přes **Otevřít webové rozhraní** a zkopírujte adresu ve tvaru `https://ha.example.org:8123/app/01ee3f4f_price_watch`. Po uložení nastavení restartujte aplikaci. Odkaz stále vyžaduje přihlášení do Home Assistantu.

@@ -6,6 +6,8 @@ from datetime import datetime, timedelta
 
 from core.provider import ProviderDataError, ProviderProductNotFoundError
 from infrastructure.homeassistant import HomeAssistantError
+from infrastructure.providers.lidl import LidlParksideCatalog
+from infrastructure.providers.lidl.provider import LidlForeignBrandError
 
 _LOG = logging.getLogger(__name__)
 
@@ -40,7 +42,8 @@ class _Diagnostics:
         try:
             self.state = self._read()
             self.state["queue"] = {url: row for url, row in self.state.get("queue", {}).items()
-                                   if datetime.fromisoformat(row[0]).timestamp() >= now.timestamp() - 86400}
+                                   if LidlParksideCatalog.accepts_brand_prefix(url)
+                                   and datetime.fromisoformat(row[0]).timestamp() >= now.timestamp() - 86400}
             deadline = self.state.get("next_discovery")
             due = bool(deadline and now.timestamp() >= datetime.fromisoformat(deadline).timestamp())
         except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError):
@@ -60,17 +63,19 @@ class _Diagnostics:
         queue = self.state.setdefault("queue", {})
         successful = {p.url for p in products}
         missing = {e.url for e in errors if isinstance(e, ProviderProductNotFoundError)}
-        malformed = sum(isinstance(e, ProviderDataError) for e in errors)
+        foreign = {e.url for e in errors if isinstance(e, LidlForeignBrandError)}
+        malformed = sum(isinstance(e, ProviderDataError) for e in errors) - len(foreign)
         self.stats["checked"] += len(references)
         self.stats["success"] += len(successful)
         self.stats["removed"] += len(missing)
         self.stats["malformed"] += malformed
-        self.stats["network"] += len(errors) - len(missing) - malformed
+        self.stats["network"] += len(errors) - len(missing) - malformed - len(foreign)
+        self.stats["foreign_brand"] = self.stats.get("foreign_brand", 0) + len(foreign)
         for ref in references:
             previous = queue.pop(ref.url, None)
             if ref.url in successful:
                 self.stats["recovered"] += int(previous is not None)
-            elif errors and ref.url not in missing:
+            elif errors and ref.url not in missing and ref.url not in foreign:
                 attempts = int(previous[1]) if previous else 0
                 if attempts < 2:
                     when = now + timedelta(minutes=(5, 20)[attempts])

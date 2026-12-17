@@ -74,7 +74,7 @@ class CatalogMonitoringWorkflow:
         _validate_reference_result(seed_references, "seed references")
         if any(r.provider_id != provider_id for r in seed_references) or len({r.external_id for r in seed_references}) != len(seed_references):
             raise ValueError("seed references must have unique identities for this provider")
-        self._seed_references = seed_references
+        self._seed_references = tuple(r for r in seed_references if accepts_url is None or accepts_url(r.url))
         self._priority_ids = priority_ids
         self._due_urls = due_urls
         self._accepts_url = accepts_url

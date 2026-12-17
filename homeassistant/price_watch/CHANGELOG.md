@@ -1,3 +1,9 @@
+# 3.2.2
+
+- Require the Parkside brand at the start of sitemap product slugs.
+- Skip misleading legacy entries and remove them from pending retries.
+- Distinguish a confirmed foreign brand from broken price data.
+
 # 3.2.1
 
 - Allow direct HTTPS app links in daily, weekly and smart alert emails.
