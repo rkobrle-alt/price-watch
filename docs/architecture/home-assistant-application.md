@@ -1,5 +1,7 @@
 # Home Assistant Application Architecture
 
+3.4 uses ADR-0059 for receipt learning, inventory, monthly HTML and six aggregate states.
+
 Version 1.2.0 composes ADR-0035 daily-digest preparation. A private Lidl adapter
 reuses the shared synchronization dependencies with empty rules to refresh up
 to 200 qualifying stale products in batches of at most 25. The daily workflow

@@ -76,15 +76,30 @@
                     <select id="month" aria-label="Měsíc nákupů"></select></div>
                     <div id="balance"></div>
                 </div>
+                <details id="inventory" class="sheet">
+                    <summary>Domácí inventář a záruky</summary>
+                    <p id="inventoryTotals"></p>
+                    <p class="muted">Pořizovací ceny podle nákupů. Konec záruky vyplňte podle dokladu. Home Assistant upozorní 30 dní předem. Ručně zadané počty v dílně mají při kontrole kompatibility přednost.</p>
+                    <div class="line"><input type="search" id="assetSearch" placeholder="Název nebo model" aria-label="Hledat v inventáři" />
+                    <label><input id="allAssets" type="checkbox" /> I ostatní nákupy</label></div>
+                    <div id="assets"></div>
+                    <h3>Výhodné příslušenství</h3>
+                    <div id="accessoryDeals"></div>
+                </details>
+                <details class="sheet">
+                    <summary>Měsíční přehled a vývoj úspor</summary>
+                    <div id="monthReport"></div>
+                </details>
                 <details id="scanner" class="sheet">
                     <summary>Naskenovat účtenku</summary>
                     <p class="muted">Vyfoťte rovnou, dobře osvětlenou účtenku v Kč. Zpracování probíhá v Home Assistantu. Fotografie se neukládá.</p>
                     <div class="line">
                         <button id="takePhoto" class="primary">Vyfotit účtenku</button>
-                        <button id="openPhoto">Vybrat obrázek</button>
+                        <button id="openPhoto">Obrázek nebo textové PDF</button>
                     </div>
                     <input type="file" id="camera" accept="image/*" capture="environment" hidden />
-                    <input type="file" id="fileReceipt" accept="image/*" hidden />
+                    <input type="file" id="fileReceipt" accept="image/*,application/pdf" hidden />
+                    <p class="muted">PDF do 3,6 MB · prvních 5 stran. Slevy přiřazujeme předchozí položce, kupóny rozdělujeme poměrně. Opravy názvů se použijí příště ve stejném obchodě.</p>
                     <canvas id="receiptPreview" hidden></canvas>
                     <label for="scanText">Rozpoznaný text nebo text z elektronické účtenky</label>
                     <textarea id="scanText" rows="5" maxlength="30000" placeholder="Lidl&#10;17.12.2026&#10;Aku vrtačka 799,90&#10;Celkem 799,90"></textarea>

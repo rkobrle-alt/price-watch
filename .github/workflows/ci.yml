@@ -26,14 +26,19 @@ jobs:
       - name: Verify the Czech OCR engine in the app image
         run: |
           docker build -t price-watch-test .
-          python -m pip install Pillow
+          python -m pip install Pillow reportlab
           python - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
           from pathlib import Path
           import struct
+          from reportlab.pdfgen.canvas import Canvas
+          pdf = Canvas("receipt.pdf")
+          pdf.drawString(40, 740, "CELKEM 599,90 Kc")
+          pdf.save()
           image = Image.new("L", (680, 220), 255)
           font = ImageFont.load_default(size=32)
           ImageDraw.Draw(image).multiline_text((20, 15), "LIDL  17.12.2026\nVrtačka  599,90 Kč\nCELKEM  599,90 Kč", font=font, fill=0, spacing=18)
           Path("receipt.bin").write_bytes(struct.pack(">HH", *image.size) + image.tobytes())
           PY
           docker run --rm -i price-watch-test python -c 'from infrastructure.dashboard.receipts import _scan; import sys; text=_scan(sys.stdin.buffer.read())["text"]; print(text); assert "CELKEM" in text and "599" in text' < receipt.bin
+          docker run --rm -i price-watch-test python -c 'from infrastructure.dashboard.receipts import _scan; import sys; assert "599,90" in _scan(sys.stdin.buffer.read())["text"]' < receipt.pdf

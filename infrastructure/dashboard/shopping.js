@@ -136,6 +136,8 @@ function renderShopping() {
     if (!lines.length) $("receipts").append(el("p","V tomto měsíci zatím nemáte zapsaný nákup.","muted"));
     renderPlan(month === ledger.today.slice(0,7), remaining);
     renderSavings(month);
+    renderAssets();
+    renderFinance(month,lines);
     if (!$("assistant").hidden) renderAssistant();
 }
 
@@ -144,7 +146,7 @@ function receipt(e) {
     const info = el("div");
     if (e.receipt) info.append(el("small","Účtenka · "+e.shop,"muted"));
     info.append(el("strong",e.name), el("div",e.day.split("-").reverse().join(". ") +
-        " · " + e.qty + " ks · Zaplaceno " + amountLabel(e.paid),"muted"));
+        " · " + (e.weight ? e.weight+" kg" : e.qty+" ks") + " · Zaplaceno " + amountLabel(e.paid),"muted"));
     info.append(el("div", !e.id ? "Mimo katalog · bez srovnání" : e.baseline == null ? "Chybí alespoň 7 dní cenové historie." :
         "Obvykle " + amountLabel(e.baseline) + " · Úspora " + czk(cents(e.baseline)-cents(e.paid)), "tag"));
     row.append(info, button("Stornovat", () => {
@@ -288,9 +290,10 @@ function assistantCard(row, tip) {
             el("small","Kontrola " + date(row.checked),"muted"));
         if (saving > 0) info.append(el("div","O " + czk(saving) + " méně než na Lidl.cz","personalReason"));
         if (saving < 0) info.append(el("div","Vyšší cena za zboží se vyplatí díky dopravě.","muted"));
-        const kit = accessoryAdvice(p,ledger.gear,items,Date.now(),cost,line.qty,ledger.systems);
+        const kit = accessoryAdvice(p,ledger.equipment,items,Date.now(),cost,line.qty,ledger.systems);
         if (kit) info.append(el("div",kit,"personalReason"));
     }
+    if (p && platformWarning(p,ledger)) info.append(el("p",platformWarning(p,ledger),"priceWarning"));
     info.append(el("div",reason,"muted"));
     if (p?.alternatives.length && !p.hidden)
         info.append(button("Porovnat alternativy",()=>detail(p,null,true)));

@@ -1,10 +1,22 @@
 # Price Watch Home Assistant App
 
+## Domácí inventář, záruky a finance
+
+V části **Moje nákupy → Domácí inventář a záruky** vyhledejte výrobek nebo model. U rozpoznaného nářadí, nabíječek a baterií se použijí i dřívější nákupy. Volba **I ostatní nákupy** umožní přidat další položky. Po rozbalení řádku upravte zařazení, kategorii, obchod, systém a datum konce záruky podle dokladu. V Home Assistantu se zobrazí trvalé oznámení v posledních 30 dnech záruky. Storno nákupu odstraní i jeho záznam z inventáře.
+
+Hodnota inventáře je součet zaplacených částek. Ručně zadané vybavení z dílny má u stejného výrobku přednost při kontrole počtu kusů. U X12V Team a X20V Team potvrďte nejisté modely podle štítku. Samotné napětí nestačí. Doporučené příslušenství zahrnuje dostupné baterie a nabíječky známé řady s uvedenou slevou alespoň 15 % a kontrolou do 24 hodin.
+
+Skener čte také prvních pět stran textového PDF do 3,6 MB. U obrázkového PDF použijte snímek. Slevu pod položkou odečítá z tohoto řádku, kupón rozdělí mezi dosavadní položky podle ceny. Zkontrolujte rozdělení a celkovou částku. U váženého zboží (např. 0,500 kg x 20,00) ukládá hmotnost v kg a cenu bez srovnání s kusovou cenou. V evidenci zůstává původní název položky i oprava pro další účtenky stejného obchodu.
+
+V **Měsíčním přehledu** najdete výdaje podle obchodu a kategorie i vývoj úspor za šest měsíců. Při zapnutém denním HTML přehledu se první den měsíce od 8 hodin pražského času odesílá na stejný cíl přehled za uzavřený měsíc. Při nejistém převzetí se e-mail automaticky neopakuje.
+
+Po každém cyklu se obnoví stavy Home Assistantu s předponou `sensor.price_watch_` a názvy `monthly_spend`, `monthly_savings`, `inventory_value`, `expiring_warranties`, `accessory_deals` a `budget_remaining`. Bez rozpočtu nebo srovnatelných nákupů je příslušná hodnota `unknown`.
+
 ## Skenování účtenek
 
 V části **Moje nákupy → Naskenovat účtenku** vyfoťte českou účtenku, vyberte obrázek nebo vložte text. Rozpoznání probíhá přímo v doplňku. Fotografie ani celý text účtenky se do evidence neukládají.
 
-Zkontrolujte obchod, datum, položky, přiřazení výrobků a celkovou částku v Kč. U váženého zboží použijte jeden řádek za výslednou cenu. Samostatné slevy započítejte do cen položek. Po shodě součtu s účtenkou zvolte **Potvrdit a zapsat nákup**. Aplikace zapíše všechny položky najednou a odebere zakoupené výrobky ze seznamu. Nepřiřazené položky se započítají do výdajů bez odhadu úspory.
+Zkontrolujte obchod, datum, položky, přiřazení výrobků a celkovou částku v Kč. Po shodě součtu s účtenkou zvolte **Potvrdit a zapsat nákup**. Aplikace zapíše všechny položky najednou a odebere zakoupené výrobky ze seznamu. Nepřiřazené položky se započítají do výdajů bez odhadu úspory.
 
 Při opakovaném importu aplikace kontroluje duplicity. Pro dva shodné nákupy ve stejném obchodě a dni vyplňte rozdílná čísla účtenek.
 

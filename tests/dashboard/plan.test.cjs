@@ -8,6 +8,13 @@ const advisor = fs.readFileSync(path.resolve(__dirname,"../../infrastructure/das
 const {purchasePlan:plan,horizons,identifyGear,accessoryAdvice,savingsSummary} = vm.runInNewContext(
     source + "\n" + advisor + "\n({purchasePlan,horizons,identifyGear,accessoryAdvice,savingsSummary})");
 const now = Date.parse("2026-12-17T10:00:00Z");
+test("warn on incompatible battery systems, never infer from voltage alone",()=>{
+    const warn=vm.runInNewContext(advisor+"\nplatformWarning");
+    const state={equipment:{a:{kind:"battery",family:"12"}}};
+    assert.match(warn({name:"Pila X20V Team"},state),/není kompatibilní/);
+    assert.equal(warn({name:"Pila X12V Team"},state),"");
+    assert.equal(warn({name:"Pila 20 V"},state),"");
+});
 const base = {currency:"CZK",price:"80.10",observed:new Date(now).toISOString(),
     available:true,score:75,shops:[],targetCurrency:"CZK"};
 const store = {status:"ok",checked:base.observed};

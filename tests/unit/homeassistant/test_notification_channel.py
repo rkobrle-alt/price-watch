@@ -24,7 +24,11 @@ class RecordingClient:
     def __init__(self, failure: BaseException | None = None) -> None:
         """Configure an optional failure."""
         self.failure = failure
+        self.states = {}
         self.calls: list[tuple[str, str, Mapping[str, object]]] = []
+
+    def set_state(self, entity, state, attributes):
+        self.states[entity] = state
 
     def call_service(
         self,

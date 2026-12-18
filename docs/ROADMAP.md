@@ -1,5 +1,7 @@
 # Price Watch Roadmap
 
+3.4 — Household inventory and finance (STORY-063).
+
 ## Vision
 
 Build a modular platform for monitoring products, detecting changes and delivering notifications.

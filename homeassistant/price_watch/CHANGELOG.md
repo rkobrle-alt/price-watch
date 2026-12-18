@@ -1,3 +1,9 @@
+# 3.4.0
+
+- Účtenky z PDF, hmotnost, slevy, kupóny a opravy podle obchodu.
+- Domácí inventář, upozornění na záruky, kontrola řad X12V a X20V.
+- Měsíční HTML report a šest nových senzorů Home Assistantu.
+
 # 3.3.0
 
 - Lokální rozpoznání českých účtenek z fotografie a import textu.

@@ -246,7 +246,8 @@ function gearControls(p) {
     const owned = ledger.gear?.[p.id];
     const spec = identifyGear(p.name);
     const info = $("info");
-    const advice = accessoryAdvice(p,ledger.gear,items,Date.now(),
+    if (platformWarning(p,ledger)) info.append(el("p",platformWarning(p,ledger),"priceWarning"));
+    const advice = accessoryAdvice(p,ledger.equipment,items,Date.now(),
         p.available && Date.now()-Date.parse(p.observed)<=3600000 ? cents(p.price) : null,1,ledger.systems);
     if (advice) info.append(el("p",advice,"priceWarning"));
     const panel = el("details","","sheet gearControls");
@@ -329,5 +330,93 @@ function renderSavings(month) {
             t == null ? null : cents(t),Date.now(),ledger.shipping);
         box.append(el("p","Možná další úspora u doporučených položek proti Lidlu · "+czk(plan.saving)+
             (ledger.shipping ? " včetně dopravy" : " bez dopravy")+". Do skutečných úspor se nezapočítává.","muted"));
+    }
+}
+
+function platformWarning(p,state) {
+    const spec=identifyGear(p.name);
+    const target=state.gear?.[p.id]?.family ?? state.systems?.[p.id] ?? spec.family;
+    if (target==="?") return "";
+    const owned=Object.values(state.equipment ?? {}).filter(g=>g.family!=="?" &&
+        (spec.kind==="tool" ? g.kind==="battery" : g.kind!==spec.kind));
+    if (!owned.length || owned.some(g=>g.family===target)) return "";
+    return "Pozor · "+families[target]+" není kompatibilní s vaší výbavou "+families[owned[0].family]+".";
+}
+
+function renderAssets() {
+    const box=$("assets"), search=$("assetSearch"), all=$("allAssets");
+    search.oninput=all.onchange=renderAssets;
+    const assets=ledger.entries.filter(e=>e.asset);
+    $("inventoryTotals").textContent=assets.reduce((n,e)=>n+e.qty,0)+" ks · "+amountLabel(ledger.value)+
+        " · Záruka do 30 dnů "+assets.filter(e=>e.due).length;
+    box.replaceChildren();
+    for (const e of ledger.entries.filter(e=>(e.asset || all.checked) &&
+        receiptKey(e.name).includes(receiptKey(search.value))).sort((a,b)=>(a.until||"z").localeCompare(b.until||"z"))) {
+        const row=el("details","","sheet");
+        row.append(el("summary",e.name+" · "+amountLabel(e.paid)+(e.until ? " · do "+e.until : ""),
+            e.due ? "priceWarning" : ""));
+        row.append(el("p",e.day+" · "+(e.shop||"Obchod neuveden")+" · "+(e.weight ? e.weight+" kg" : e.qty+" ks")));
+        const form=el("form","","scanFields");
+        function field(label,type,value,options) {
+            const input=el(options ? "select" : "input");
+            if (options) for (const [k,v] of Object.entries(options)) input.add(new Option(v,k));
+            else input.type=type;
+            if (type==="checkbox") input.checked=value;
+            else input.value=value;
+            const wrap=el("label",label);
+            wrap.append(input); form.append(wrap);
+            return input;
+        }
+        const asset=field("V inventáři","checkbox",e.asset);
+        const shop=field("Obchod","text",e.shop||"Neuvedeno");
+        const category=field("Kategorie","text",e.category);
+        const until=field("Konec záruky","date",e.until||"");
+        until.min=e.day;
+        const kind=field("Typ","",e.kind,kinds);
+        const family=field("Systém","",e.family,families);
+        form.append(el("button","Uložit vybavení","primary"));
+        form.onsubmit=event=>{
+            event.preventDefault();
+            changeShop("asset",e.key,{asset:asset.checked,shop:shop.value,category:category.value,
+                until:until.value,kind:kind.value,family:family.value});
+        };
+        row.append(form); box.append(row);
+    }
+    if (!box.childElementCount) box.append(el("p","Žádné položky. Pro zařazení nákupu zobrazte i ostatní nákupy.","muted"));
+    const known=new Set(Object.values(ledger.equipment).map(g=>g.family));
+    const deals=$("accessoryDeals");
+    deals.replaceChildren();
+    for (const p of items) {
+        const age=Date.now()-Date.parse(p.observed);
+        if (p.hidden || !p.available || p.currency!=="CZK" || +p.discount<15 || age<0 || age>86400000) continue;
+        const spec=identifyGear(p.name), family=ledger.systems?.[p.id] ?? spec.family;
+        if (spec.kind!=="tool" && family!=="?" && known.has(family))
+            deals.append(button(p.name+" · "+amountLabel(p.price)+" · "+families[family],()=>detail(p),"itemName"));
+    }
+    if (!deals.childElementCount) deals.append(el("p","Žádná odpovídající nabídka se slevou alespoň 15 %.","muted"));
+}
+
+function renderFinance(month,lines) {
+    const box=$("monthReport"), rows=[];
+    box.replaceChildren(el("h3","Útrata a úspory · "+month));
+    const date=new Date(month+"-01T12:00:00Z");
+    for(let i=0;i<6;i++) {
+        const key=date.toISOString().slice(0,7);
+        rows.unshift({key,...ledger.totals[key]});
+        date.setUTCMonth(date.getUTCMonth()-1);
+    }
+    const max=Math.max(1,...rows.map(t=>Math.abs(cents(t.savings||0))));
+    for (const t of rows) {
+        const bar=el("progress");
+        bar.max=max; bar.value=Math.abs(cents(t.savings||0));
+        bar.classList.toggle("wait",+t.savings<0);
+        box.append(el("div",t.key+" · "+amountLabel(t.spent||0)+" · "+
+            (t.savings==null ? "bez srovnání" : "úspora "+amountLabel(t.savings))),bar);
+    }
+    for (const [key,label] of [["category","Kategorie"],["shop","Obchody"]]) {
+        const groups=new Map();
+        for(const e of lines) groups.set(e[key]||"Neuvedeno",(groups.get(e[key]||"Neuvedeno")||0)+cents(e.paid));
+        box.append(el("h3",label));
+        for(const [name,value] of groups) box.append(el("p",name+" · "+czk(value)));
     }
 }

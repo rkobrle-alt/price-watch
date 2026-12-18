@@ -12,7 +12,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-ces \
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-ces poppler-utils \
     && tesseract --list-langs | grep -qx ces \
     && pip install --no-cache-dir "tzdata==2026.3"
 

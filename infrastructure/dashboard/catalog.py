@@ -24,6 +24,7 @@ from infrastructure.persistence.sqlite import SqlitePriceHistoryAssessmentSource
 from infrastructure.providers.lidl import LidlWatchPreferenceSource, LidlParksideCatalog
 from infrastructure.dashboard.events import _calendar, _new_pages, _refresh
 from infrastructure.dashboard.shopping import _Shopping
+from infrastructure.dashboard.household import _household
 from infrastructure.dashboard.weekly import _scheduled
 from infrastructure.dashboard.diagnostics import _Diagnostics
 
@@ -55,6 +56,7 @@ class Dashboard:
         if self.campaign_client is not None:
             _refresh(self, now)
         _scheduled(self, now, client, self.weekly_entity)
+        _household(self, now, client)
         if self.shop_client is not None:
             _refresh_stores(self.path, self.shop_client, now)
             self.diagnostics.stats["shops"] = _store_data(self.path, now)[1]

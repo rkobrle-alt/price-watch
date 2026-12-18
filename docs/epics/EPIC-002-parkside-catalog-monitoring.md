@@ -1,5 +1,7 @@
 # EPIC-002: Parkside Catalog Monitoring
 
+STORY-063 adds receipt learning, asset tracking, power platforms, reports and sensors.
+
 ## Goal
 
 Automatically discover and monitor the complete Parkside and Parkside

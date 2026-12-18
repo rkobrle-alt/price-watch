@@ -8,6 +8,23 @@ _LOCK = Lock()
 
 
 def _scan(payload):
+    if payload.startswith(b"%PDF-"):
+        if not _LOCK.acquire(blocking=False):
+            raise OSError("scanner busy")
+        try:
+            result = subprocess.run(
+                ["sh", "-c", "ulimit -v 262144 && exec pdftotext -layout -enc UTF-8 -f 1 -l 5 - -"],
+                input=payload, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, user=65534, group=65534,
+                extra_groups=[], timeout=10, check=True, env={"PATH": os.defpath},
+            )
+            text = result.stdout.decode("utf8")[:30000].strip()
+            if not text:
+                raise ValueError
+            return {"text": text}
+        except subprocess.SubprocessError as error:
+            raise OSError("PDF failed") from error
+        finally:
+            _LOCK.release()
     width = int.from_bytes(payload[:2], "big")
     height = int.from_bytes(payload[2:4], "big")
     if not (32 <= width <= 3000 and 32 <= height <= 4500

@@ -24,7 +24,7 @@ function parseSlip(text) {
     const shop = ["Lidl","Hometrio","Říše snů","Nejlevnější Zboží","Kaufland","Albert","Tesco","Billa","Penny"]
         .find(s=>lines.slice(0,8).some(l=>receiptKey(l).includes(receiptKey(s)))) || "";
     const rows = [];
-    let total="", pending="", skipped=false;
+    let total="", pending="", skipped=false, discount=0;
     for (const line of lines) {
         const key = receiptKey(line);
         const price = line.match(/(?<![\p{L}\d,.])(-?\d{1,3}(?: \d{3})+|-?\d+)[,.](\d{2})\s*(?:Kč|Kc|CZK)?\s*[A-F]?\s*$/iu);
@@ -42,19 +42,45 @@ function parseSlip(text) {
         }
         const paid = price[1].replaceAll(" ","")+"."+price[2];
         let name = line.slice(0,price.index).trim();
-        if (+paid < 0 || /^(sleva|kupon|bonus)\b/.test(key) || name.endsWith("-")) {
+        if (/^(sleva|kupon|bonus|voucher|lidl plus)\b/.test(key)) {
+            const amount=Math.abs(Math.round(+paid*100));
+            const basket=/^(kupon|voucher)|\b(nakup|celkem|kosik)/.test(key);
+            const targets=basket ? rows : rows.slice(-1);
+            let left=amount, base=targets.reduce((s,r)=>s+Math.round(+r.paid*100),0);
+            if (base>=left && left>0) {
+                for (const r of targets) {
+                    if (!left) break;
+                    const value=Math.round(+r.paid*100);
+                    const part=Math.round(left*value/base);
+                    r.paid=((value-part)/100).toFixed(2);
+                    left-=part;
+                    base-=value;
+                }
+                discount+=amount;
+            } else skipped=true;
+            pending="";
+            continue;
+        }
+        if (+paid < 0 || name.endsWith("-")) {
             skipped=true;
             pending="";
             continue;
         }
+        const weight=name.match(/\b(\d{1,4}(?:[.,]\d{1,3})?)\s*kg\s*[x×*@]\s*\d+[.,]\d\d(?:\s*(?:Kč|Kc))?(?:\s*\/\s*kg)?/i);
+        if (weight) name=name.replace(weight[0]," ").trim();
         const count = name.match(/\b(\d{1,3})\s*(?:ks\s*)?[x×*]\s*(?:\d+[,.]\d\d(?:\s*Kč|\s*Kc)?)?(?=\s|$)/i);
         if (count) name = name.replace(count[0]," ").trim();
         name = (name || pending).replace(/^\d{5,}\s+/,"").trim();
         pending="";
         if (!/[a-z]/.test(receiptKey(name))) { skipped=true; continue; }
-        rows.push({name,qty:count ? +count[1] : 1,paid});
+        rows.push({name,qty:count ? +count[1] : 1,paid,weight:weight?.[1].replace(",",".")});
     }
-    return {day,shop,rows,total,skipped};
+    return {day,shop,rows,total,skipped,discount};
+}
+
+function learnedLine(history, shop, name) {
+    const norm=s=>s.trim().replace(/\s+/g," ").toLowerCase();
+    return history.findLast(e=>e.original && norm(e.retailer)===norm(shop) && norm(e.original)===norm(name));
 }
 
 // Browser controls are initialized after the dashboard scripts.
@@ -75,8 +101,10 @@ function updateSum() {
     $("addLine").disabled = lines.length>=60;
 }
 
-function addReceiptLine({name="",paid="",qty=1}={}) {
+function addReceiptLine({name="",paid="",qty=1,weight=""}={}) {
     const row = el("fieldset");
+    row.dataset.original=name;
+    const learned=learnedLine(ledger.entries,$("scanShop").value,name);
     const fields = el("div","","scanFields");
     const label = (parent,text,control)=>{
         const field = el("label",text);
@@ -84,7 +112,7 @@ function addReceiptLine({name="",paid="",qty=1}={}) {
         parent.append(field);
     };
     const title = el("input","","lineName");
-    title.value = name;
+    title.value = learned?.corrected ?? name;
     title.maxLength=160;
     title.required=true;
     label(row,"Položka z účtenky",title);
@@ -103,7 +131,8 @@ function addReceiptLine({name="",paid="",qty=1}={}) {
     };
     search.oninput=()=>populate("");
     title.onchange=()=>{search.value="";populate(receiptMatch(title.value,catalog));};
-    populate(receiptMatch(name,catalog));
+    populate(learned ? learned.id : receiptMatch(name,catalog));
+    if (learned) row.append(el("small","Podle poslední účtenky · "+name,"muted"));
     label(fields,"Hledat v katalogu",search);
     label(fields,"Přiřazený výrobek",match);
     row.append(fields);
@@ -113,6 +142,11 @@ function addReceiptLine({name="",paid="",qty=1}={}) {
     const cost=el("input","","linePaid");
     cost.inputMode="decimal"; cost.required=true; cost.value=paid.replace(".",",");
     label(values,"Počet kusů",count);
+    const kg=el("input","","lineWeight");
+    kg.inputMode="decimal"; kg.value=weight.replace(".",",");
+    kg.oninput=()=>{ count.disabled=!!kg.value; if (kg.value) count.value=1; };
+    kg.oninput();
+    label(values,"Hmotnost v kg (volitelná)",kg);
     label(values,"Částka za řádek v Kč",cost);
     const remove=button("Odebrat položku",()=>{row.remove();updateSum();});
     remove.type="button";
@@ -134,6 +168,7 @@ function reviewReceipt() {
     $("scanStatus").textContent = result.rows.length>60 ? "Limit je 60 položek. Zkontrolujte výběr." :
         result.skipped ? "Některé řádky včetně případných slev vyžadují ruční kontrolu." :
         result.rows.length ? "Zkontrolujte údaje před uložením." : "Položky se nepodařilo rozpoznat. Doplňte je ručně.";
+    if (result.discount) $("scanStatus").textContent+=" Odečteny slevy "+czk(result.discount)+". Ověřte rozdělení.";
     updateSum();
 }
 
@@ -162,21 +197,27 @@ async function scanPhoto(input) {
     $("scanText").readOnly=true;
     try {
         if (file.size>20000000) throw Error();
-        const img=await createImageBitmap(file);
-        if (generation!==scanRun) { img.close();return; }
-        const canvas=$("receiptPreview");
-        const scale=Math.min(2,1800/img.width,4200/img.height,Math.sqrt(3500000/(img.width*img.height)));
-        const w=canvas.width=Math.floor(img.width*scale), h=canvas.height=Math.floor(img.height*scale);
-        const ctx=canvas.getContext("2d",{alpha:false});
-        ctx.fillStyle="white";ctx.fillRect(0,0,w,h);
-        ctx.drawImage(img,0,0,w,h);
-        img.close();
-        canvas.hidden=false;
-        const pixels=ctx.getImageData(0,0,w,h).data;
-        const body=new Uint8Array(4+w*h);
-        const size=new DataView(body.buffer);
-        size.setUint16(0,w); size.setUint16(2,h);
-        for (let i=0;i<w*h;i++) body[4+i]=(77*pixels[4*i]+150*pixels[4*i+1]+29*pixels[4*i+2])>>8;
+        let body;
+        if (file.type==="application/pdf" || /\.pdf$/i.test(file.name)) {
+            if (file.size>3600004) throw Error();
+            body=await file.arrayBuffer();
+        } else {
+            const img=await createImageBitmap(file);
+            if (generation!==scanRun) { img.close();return; }
+            const canvas=$("receiptPreview");
+            const scale=Math.min(2,1800/img.width,4200/img.height,Math.sqrt(3500000/(img.width*img.height)));
+            const w=canvas.width=Math.floor(img.width*scale), h=canvas.height=Math.floor(img.height*scale);
+            const ctx=canvas.getContext("2d",{alpha:false});
+            ctx.fillStyle="white";ctx.fillRect(0,0,w,h);
+            ctx.drawImage(img,0,0,w,h);
+            img.close();
+            canvas.hidden=false;
+            const pixels=ctx.getImageData(0,0,w,h).data;
+            body=new Uint8Array(4+w*h);
+            const size=new DataView(body.buffer);
+            size.setUint16(0,w); size.setUint16(2,h);
+            for (let i=0;i<w*h;i++) body[4+i]=(77*pixels[4*i]+150*pixels[4*i+1]+29*pixels[4*i+2])>>8;
+        }
         const response=await fetch("scan",{method:"POST",body,headers:{
             "Content-Type":"application/octet-stream","X-Price-Watch":"1"}});
         if (!response.ok) throw Error();
@@ -185,7 +226,7 @@ async function scanPhoto(input) {
         $("scanText").value=result.text;
         reviewReceipt();
     } catch {
-        if (generation===scanRun) $("scanStatus").textContent="Snímek nelze přečíst. Zkuste jiný obrázek do 20 MB nebo vložte text.";
+        if (generation===scanRun) $("scanStatus").textContent="Soubor nelze přečíst. Zkuste obrázek do 20 MB, textové PDF do 3,6 MB nebo vložte text.";
     } finally {
         if (generation===scanRun) {
             $("parseReceipt").disabled=false;
@@ -199,6 +240,27 @@ function setupReceipts() {
     $("openPhoto").onclick=()=>$("fileReceipt").click();
     $("camera").onchange=$("fileReceipt").onchange=e=>scanPhoto(e.target);
     $("parseReceipt").onclick=reviewReceipt;
+    $("scanShop").onchange=()=>{
+        for (const row of $("scanLines").children) {
+            const name=row.dataset.original;
+            if (!name || row.dataset.edited) continue;
+            const learned=learnedLine(ledger.entries,$("scanShop").value,name);
+            const title=row.querySelector(".lineName");
+            title.value=learned?.corrected ?? name;
+            title.onchange();
+            row.querySelector("small")?.remove();
+            if (learned) {
+                const match=row.querySelector(".lineMatch");
+                const product=slipCatalog().find(p=>p.id===learned.id);
+                if (product && match.value!==product.id) match.add(new Option(product.name,product.id));
+                match.value=product?.id ?? "";
+                row.append(el("small","Podle poslední účtenky · "+name,"muted"));
+            }
+        }
+    };
+    $("scanLines").oninput=e=>{
+        if (e.target.matches(".lineName,.lineMatch")) e.target.closest("fieldset").dataset.edited="yes";
+    };
     $("clearReceipt").onclick=clearReceipt;
     $("addLine").onclick=()=>addReceiptLine();
     $("receiptForm").oninput=updateSum;
@@ -207,6 +269,7 @@ function setupReceipts() {
         updateSum();
         if (busy || $("saveReceipt").disabled) return;
         const rows=[...$("scanLines").children].map(row=>({
+            original:row.dataset.original,weight:cash(row.querySelector(".lineWeight").value),
             name:row.querySelector(".lineName").value.trim(), id:row.querySelector(".lineMatch").value,
             paid:cash(row.querySelector(".linePaid").value),qty:+row.querySelector(".lineQty").value,
         }));

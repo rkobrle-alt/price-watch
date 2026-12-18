@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from core.domain import Currency, ProductId
 from core.pricing import PriceHistoryEngine
 from core.shopping import monthly_totals
+from infrastructure.dashboard.household import _project
 from infrastructure.persistence.sqlite import SqliteStateStore
 
 
@@ -47,6 +48,7 @@ class _Shopping:
                 temp = self.file.with_suffix(".tmp")
                 temp.write_text(json.dumps(state), encoding="utf8")
                 temp.replace(self.file)
+        _project(state, today)
         months = {today.isoformat()[:7]: []}
         for month in state["budgets"]:
             months.setdefault(month, [])
@@ -64,6 +66,17 @@ class _Shopping:
         if not isinstance(key, str):
             raise ValueError
         items = state["items"]
+        if action == "asset":
+            entry = next((e for e in state["entries"] if e["key"] == key), None)
+            until = cmd.get("until")
+            if (not entry or type(cmd.get("asset")) is not bool or not isinstance(until, str)
+                    or (until and date.fromisoformat(until) < date.fromisoformat(entry["day"]))
+                    or cmd.get("kind") not in ("tool", "charger", "battery")
+                    or cmd.get("family") not in ("?", "12", "20")):
+                raise ValueError
+            entry.update(asset=cmd["asset"], until=until, kind=cmd["kind"], family=cmd["family"],
+                         category=_label(cmd.get("category")), shop=_label(cmd.get("shop")))
+            return
         if action == "receipt":
             self._receipt(state, cmd, today)
             return
@@ -167,3 +180,13 @@ class _Shopping:
                 state["entries"].append(dict(key=str(uuid4()), id="", name=_label(row.get("name")),
                     day=day.isoformat(), qty=row["qty"], paid=_amount(row["paid"]), baseline=None, listed=None))
             state["entries"][-1].update(receipt=fingerprint, shop=shop)
+            entry = state["entries"][-1]
+            if row.get("weight"):
+                weight = row["weight"]
+                if not isinstance(weight, str) or not re.fullmatch(r"\d{1,4}(?:\.\d{1,3})?", weight) or Decimal(weight) <= 0:
+                    raise ValueError
+                entry.update(weight=weight, baseline=None)
+            if row.get("original"):
+                entry["original"] = _label(row["original"])
+                entry["retailer"] = shop
+                entry["corrected"] = _label(row["name"])

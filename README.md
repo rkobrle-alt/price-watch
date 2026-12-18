@@ -1,5 +1,9 @@
 # Price Watch Platform
 
+## 3.4 · Domácí inventář
+
+[Návod pro účtenky, záruky, příslušenství, měsíční report a senzory](homeassistant/price_watch/DOCS.md).
+
 ## Účtenky od verze 3.3
 
 V části **Moje nákupy** lze vyfotit účtenku a po kontrole zapsat celý nákup. [Návod pro Home Assistant](homeassistant/price_watch/DOCS.md).
