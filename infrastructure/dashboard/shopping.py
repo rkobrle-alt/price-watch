@@ -35,13 +35,18 @@ class _Shopping:
         self.zone = zone
         self.file = path.with_name("shopping.json")
         self.lock = RLock()
+        self.mail_settings = None
+        self.mail_status = "off"
+
+    def _load(self):
+        return json.loads(self.file.read_text("utf8")) if self.file.exists() else {
+            "revision": 0, "items": {}, "budgets": {}, "entries": [],
+        }
 
     def view(self, now: datetime, command=None):
         today = now.astimezone(self.zone).date()
         with self.lock:
-            state = json.loads(self.file.read_text("utf8")) if self.file.exists() else {
-                "revision": 0, "items": {}, "budgets": {}, "entries": [],
-            }
+            state = self._load()
             if command is not None:
                 self._apply(state, command, today)
                 state["revision"] += 1
@@ -49,6 +54,9 @@ class _Shopping:
                 temp.write_text(json.dumps(state), encoding="utf8")
                 temp.replace(self.file)
         _project(state, today)
+        state.pop("mailSeen", None)
+        state.pop("mailDone", None)
+        state["mailStatus"] = self.mail_status
         months = {today.isoformat()[:7]: []}
         for month in state["budgets"]:
             months.setdefault(month, [])
@@ -66,6 +74,13 @@ class _Shopping:
         if not isinstance(key, str):
             raise ValueError
         items = state["items"]
+        if action == "dismissMail" or (action == "receipt" and cmd.get("draft")):
+            draft = key if action == "dismissMail" else cmd["draft"]
+            if not state.get("inbox", {}).pop(draft, None):
+                raise ValueError
+            state["mailDone"] = (state.get("mailDone", []) + [draft])[-5000:]
+            if action == "dismissMail":
+                return
         if action == "asset":
             entry = next((e for e in state["entries"] if e["key"] == key), None)
             until = cmd.get("until")

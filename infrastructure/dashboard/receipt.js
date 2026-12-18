@@ -172,8 +172,71 @@ function reviewReceipt() {
     updateSum();
 }
 
-let scanRun=0;
+let scanRun=0, mailDraft="";
+
+function openDraft(text,key="") {
+    if ($("scanText").value && !confirm("Nahradit rozpracovanou účtenku?")) return;
+    clearReceipt();
+    mailDraft=key;
+    $("scanner").open=true;
+    $("scanText").value=text;
+    reviewReceipt();
+    $("scanner").scrollIntoView({block:"start"});
+}
+
+function renderMail() {
+    const inbox=Object.entries(ledger.inbox ?? {});
+    $("mailCount").textContent=inbox.length;
+    $("mailState").textContent=({
+        off:"Schránka není připojená. Uložený e-mail můžete otevřít i bez připojení.",
+        ok:"Kontrola schránky proběhla. Připravené doklady čekají na potvrzení.",
+        error:"Schránku nelze zkontrolovat. Ověřte připojení a nastavení složky.",
+        full:"Nejdřív zpracujte čekající doklady. Další načteme při příští kontrole.",
+        skipped:"Některé zprávy neobsahovaly čitelný doklad. Zkontrolujte složku."
+    })[ledger.mailStatus] ?? "Čeká se na kontrolu.";
+    const box=$("mailDrafts");
+    box.replaceChildren();
+    for (const [key,text] of inbox) {
+        const slip=parseSlip(text);
+        const row=el("div","","line");
+        row.append(el("strong",[slip.shop||"Účtenka",slip.day,slip.total && amountLabel(slip.total)].filter(Boolean).join(" · ")),
+            button("Zkontrolovat",()=>openDraft(text,key)),
+            button("Přeskočit",()=>{
+                if (!busy && confirm("Odstranit návrh z Price Watch? Zpráva v poště zůstane.")) {
+                    if (mailDraft===key) clearReceipt();
+                    changeShop("dismissMail",key);
+                }
+            }));
+        box.append(row);
+    }
+}
+
+async function openEmail() {
+    const input=$("eml"), file=input.files[0], status=$("emlStatus");
+    if (!file) return;
+    input.disabled=true;
+    $("emlParts").replaceChildren();
+    status.textContent="Čtu zprávu…";
+    try {
+        if (file.size>5242880) throw Error();
+        const response=await fetch("mail",{method:"POST",body:file,headers:{
+            "Content-Type":"application/octet-stream","X-Price-Watch":"1"}});
+        if (!response.ok) throw Error();
+        const {texts}=await response.json();
+        if (!texts.length) throw Error();
+        status.textContent="Nalezené doklady · "+texts.length;
+        if (texts.length===1) openDraft(texts[0]);
+        else texts.forEach((text,i)=>$("emlParts").append(button("Doklad "+(i+1),()=>openDraft(text))));
+    } catch {
+        status.textContent="Doklad nelze načíst. Vyberte EML s textem, HTML nebo textovým PDF.";
+    } finally {
+        input.value="";
+        input.disabled=false;
+    }
+}
+
 function clearReceipt() {
+    mailDraft="";
     scanRun++;
     $("receiptForm").reset();
     $("receiptForm").hidden=true;
@@ -236,6 +299,7 @@ async function scanPhoto(input) {
 }
 
 function setupReceipts() {
+    $("eml").onchange=openEmail;
     $("takePhoto").onclick=()=>$("camera").click();
     $("openPhoto").onclick=()=>$("fileReceipt").click();
     $("camera").onchange=$("fileReceipt").onchange=e=>scanPhoto(e.target);
@@ -273,7 +337,7 @@ function setupReceipts() {
             name:row.querySelector(".lineName").value.trim(), id:row.querySelector(".lineMatch").value,
             paid:cash(row.querySelector(".linePaid").value),qty:+row.querySelector(".lineQty").value,
         }));
-        changeShop("receipt","scan",{rows,day:$("scanDate").value,shop:$("scanShop").value.trim(),
+        changeShop("receipt","scan",{rows,draft:mailDraft,day:$("scanDate").value,shop:$("scanShop").value.trim(),
             number:$("scanNumber").value.trim(),total:cash($("scanTotal").value)});
     };
 }

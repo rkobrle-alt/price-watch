@@ -1,3 +1,8 @@
+# 3.5.0
+
+- Automatické čtení účtenek z vyhrazené složky IMAP po připojení schránky.
+- Místní import EML, rozpoznání textu, HTML a PDF, kontrola duplicit a potvrzení nákupu.
+
 # 3.4.0
 
 - Účtenky z PDF, hmotnost, slevy, kupóny a opravy podle obchodu.

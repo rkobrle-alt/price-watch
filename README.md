@@ -1,5 +1,9 @@
 # Price Watch Platform
 
+## 3.5 · Účtenky z e-mailu
+
+[Import EML a volitelné načítání přes IMAP](homeassistant/price_watch/DOCS.md).
+
 ## 3.4 · Domácí inventář
 
 [Návod pro účtenky, záruky, příslušenství, měsíční report a senzory](homeassistant/price_watch/DOCS.md).

@@ -26,6 +26,7 @@ from core.domain import Percentage, ValidationError
 _ALLOWED_KEYS = frozenset(
     {
         *_PERSONAL_WATCH_KEYS,
+        "receipt_imap_host", "receipt_imap_user", "receipt_imap_secret", "receipt_imap_folder",
         "daily_digest_html",
         "dashboard_url",
         "smart_alerts_enabled",

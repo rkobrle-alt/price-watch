@@ -25,6 +25,7 @@ from infrastructure.providers.lidl import LidlWatchPreferenceSource, LidlParksid
 from infrastructure.dashboard.events import _calendar, _new_pages, _refresh
 from infrastructure.dashboard.shopping import _Shopping
 from infrastructure.dashboard.household import _household
+from infrastructure.dashboard.mail import _poll
 from infrastructure.dashboard.weekly import _scheduled
 from infrastructure.dashboard.diagnostics import _Diagnostics
 
@@ -57,6 +58,8 @@ class Dashboard:
             _refresh(self, now)
         _scheduled(self, now, client, self.weekly_entity)
         _household(self, now, client)
+        self.shopping.mail_status = _poll(self.shopping, now)
+        self.diagnostics.stats["receipt_mail"] = self.shopping.mail_status
         if self.shop_client is not None:
             _refresh_stores(self.path, self.shop_client, now)
             self.diagnostics.stats["shops"] = _store_data(self.path, now)[1]

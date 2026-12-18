@@ -12,6 +12,7 @@ from threading import Thread
 from core.state import StateStoreError
 from infrastructure.dashboard.catalog import Dashboard
 from infrastructure.dashboard.receipts import _scan
+from infrastructure.dashboard.mail import _decode
 
 _ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
            "/advisor.js": ("advisor.js", "text/javascript"),
@@ -45,14 +46,17 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             if self.command == "POST":
                 size = int(self.headers.get("Content-Length", "0"))
-                limit = {"/edit": 1024, "/shopping": 65536, "/scan": 3600004}.get(path, 0)
-                mime = "application/octet-stream" if path == "/scan" else "application/json"
+                limit = {"/edit": 1024, "/shopping": 65536, "/scan": 3600004, "/mail": 5242880}.get(path, 0)
+                mime = "application/octet-stream" if path in ("/scan", "/mail") else "application/json"
                 if (self.headers.get("X-Price-Watch") != "1" or self.headers.get_content_type() != mime
                         or not 0 < size <= limit):
                     self.rfile.read(max(0, min(size, 1025)))
                     self._reply(403, {})
                     return
                 payload = self.rfile.read(size)
+                if path == "/mail":
+                    self._reply(200, {"texts": _decode(payload)})
+                    return
                 if path == "/scan":
                     self._reply(200, _scan(payload))
                     return
@@ -75,7 +79,7 @@ class _Handler(BaseHTTPRequestHandler):
             else:
                 self._reply(404, {})
                 return
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, LookupError, RecursionError):
             self._reply(400, {})
             return
         except FileExistsError:

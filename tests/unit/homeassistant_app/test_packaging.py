@@ -22,7 +22,9 @@ def test_app_manifest_has_exact_runtime_identity_and_defaults() -> None:
     manifest = (APP / "config.yaml").read_text(encoding="utf-8")
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
-    assert VERSION == "3.4.0"
+    assert VERSION == "3.5.0"
+    assert manifest.count("password") == 1
+    assert "receipt_imap_secret: password?" in manifest
     assert "mobile_notify_services: []" in manifest
     assert "smart_alerts_enabled: false" in manifest
     assert "exceptional_discount_percent: int(1,100)?" in manifest
@@ -77,7 +79,7 @@ def test_app_manifest_has_exact_runtime_identity_and_defaults() -> None:
         "full_access:",
         "ports:",
         "SUPERVISOR_TOKEN",
-        "password",
+        "smtp_password",
     ):
         assert forbidden not in manifest
 

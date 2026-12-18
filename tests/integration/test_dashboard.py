@@ -106,6 +106,8 @@ def test_ingress_routes_and_restricted_edits(catalog, monkeypatch):
         scan = {**headers, "Content-Type":"application/octet-stream"}
         assert call("/scan", "abc", headers)[0] == 403
         assert call("/scan", b"x", scan)[0] == 400
+        assert call("/mail", b"A 19,90", scan)[0] == 200
+        assert call("/mail", b"A 19,90", {})[0] == 403
         monkeypatch.setattr("infrastructure.dashboard.server._scan", lambda data: {"text": "CELKEM"})
         assert json.loads(call("/scan", b"sample", scan)[1]) == {"text": "CELKEM"}
         assert call("/shopping")[0] == 200

@@ -137,6 +137,7 @@ function renderShopping() {
     renderPlan(month === ledger.today.slice(0,7), remaining);
     renderSavings(month);
     renderAssets();
+    renderMail();
     renderFinance(month,lines);
     if (!$("assistant").hidden) renderAssistant();
 }

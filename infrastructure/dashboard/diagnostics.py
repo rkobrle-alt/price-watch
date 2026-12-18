@@ -117,6 +117,7 @@ class _Diagnostics:
         stats["status"] = "warning" if (warning or stats.get("care", {}).get("status", "ok") != "ok"
                                          or stats.get("weekly") in ("error", "uncertain")
                                          or stats.get("monthly") in ("error", "uncertain")
+                                         or stats.get("receipt_mail") in ("error", "full")
                                          or stats.get("household") == "error") else "ok"
         issue = "catalog" if stats["abnormal"] else "layout" if layout else None
         if issue != state.get("notice"):

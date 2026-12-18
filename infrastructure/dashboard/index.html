@@ -90,6 +90,17 @@
                     <summary>Měsíční přehled a vývoj úspor</summary>
                     <div id="monthReport"></div>
                 </details>
+                <details id="mailPanel" class="sheet">
+                    <summary>Účtenky z e-mailu · <span id="mailCount">0</span></summary>
+                    <p id="mailState" role="status"></p>
+                    <p class="muted">Po připojení v nastavení doplňku kontrolujeme vyhrazenou složku IMAP. E-maily zůstávají beze změny. Před zápisem vždy ověřte částky i původ dokladu.</p>
+                    <div id="mailDrafts"></div>
+                    <label>Otevřít uložený e-mail (.eml do 5 MB)
+                        <input type="file" id="eml" accept=".eml,message/rfc822" />
+                    </label>
+                    <p id="emlStatus" role="status"></p>
+                    <div id="emlParts"></div>
+                </details>
                 <details id="scanner" class="sheet">
                     <summary>Naskenovat účtenku</summary>
                     <p class="muted">Vyfoťte rovnou, dobře osvětlenou účtenku v Kč. Zpracování probíhá v Home Assistantu. Fotografie se neukládá.</p>

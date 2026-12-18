@@ -1,5 +1,22 @@
 # Price Watch Home Assistant App
 
+## Účtenky z e-mailu
+
+V **Moje nákupy → Účtenky z e-mailu** můžete otevřít soubor EML i bez připojené schránky. Zkontrolujte položky, přiřazení a částku a zvolte **Potvrdit a zapsat nákup**. Uložení aktualizuje rozpočet i inventář. Přeskočením návrhu se pošta nemění.
+
+### Volitelné automatické čtení
+
+Ve výchozím stavu je vypnuté. Vytvořte ve schránce vyhrazenou složku nebo štítek `PriceWatch` a směrujte do ní pouze účtenky. V nastavení doplňku Home Assistantu vyplňte následující volby a restartujte doplněk.
+
+- `receipt_imap_host` – server IMAP s TLS na portu 993, výchozí `imap.gmail.com`.
+- `receipt_imap_user` – přihlašovací jméno. Ponecháním nevyplněné volby automatické čtení vypnete.
+- `receipt_imap_secret` – heslo aplikace pro IMAP. Použijte poskytovatele podporujícího přihlášení heslem přes TLS. OAuth není podporován.
+- `receipt_imap_folder` – výchozí `PriceWatch`. Název smí obsahovat písmena bez diakritiky, číslice, tečku, pomlčku nebo podtržítko. INBOX není povolen.
+
+Aplikace kontroluje pouze tuto složku po cyklu katalogu. Z posledních 30 dnů projde nejvýše 5 000 nejnovějších zpráv, v jednom cyklu načte až tři nové. Používá režim pouze pro čtení a nemění příznaky zpráv. Zpracuje zprávy do 5 MiB. Přednost mají textová PDF (až 5 příloh do 3,6 MB, prvních 5 stran), poté prostý text nebo HTML s desetinnými částkami. Obrázkové doklady otevřete ve skeneru. Odkazy ani externí obrázky nestahuje.
+
+Nezpracované návrhy uchovávají místně až 30 000 znaků textu na doklad a jsou viditelné uživatelům s přístupem k doplňku. Při více než 15 čekajících návrzích uvolněte místo potvrzením nebo přeskočením. Zprávy ani přílohy se do evidence neukládají. Přihlašovací údaje nejsou součástí migračního ZIPu Price Watch. Stav kontroly ukazuje i atribut `receipt_mail` senzoru diagnostiky.
+
 ## Domácí inventář, záruky a finance
 
 V části **Moje nákupy → Domácí inventář a záruky** vyhledejte výrobek nebo model. U rozpoznaného nářadí, nabíječek a baterií se použijí i dřívější nákupy. Volba **I ostatní nákupy** umožní přidat další položky. Po rozbalení řádku upravte zařazení, kategorii, obchod, systém a datum konce záruky podle dokladu. V Home Assistantu se zobrazí trvalé oznámení v posledních 30 dnech záruky. Storno nákupu odstraní i jeho záznam z inventáře.

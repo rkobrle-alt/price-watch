@@ -61,6 +61,14 @@ _OPTIONS_PATH = _DATA_DIRECTORY / "options.json"
 _MIGRATION_DIRECTORY = Path("/share/price-watch-migration")
 
 
+def _configure_mail(composition, options):
+    if composition.dashboard and options.get("receipt_imap_user"):
+        composition.dashboard.shopping.mail_settings = (
+            options.get("receipt_imap_host", "imap.gmail.com"), options["receipt_imap_user"],
+            options.get("receipt_imap_secret"), options.get("receipt_imap_folder", "PriceWatch"),
+        )
+
+
 def run(
     options: Mapping[str, object],
     access_token: str,
@@ -114,6 +122,7 @@ def run(
             clock,
             notification_id_factory,
         )
+        _configure_mail(composition, options)
     except (ConfigurationError, ValueError) as error:
         _write(stderr, f"error: {error}\n")
         return 2

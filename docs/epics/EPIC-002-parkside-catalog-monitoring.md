@@ -1,5 +1,7 @@
 # EPIC-002: Parkside Catalog Monitoring
 
+STORY-064 adds automatic mail receipt intake for review.
+
 STORY-063 adds receipt learning, asset tracking, power platforms, reports and sensors.
 
 ## Goal

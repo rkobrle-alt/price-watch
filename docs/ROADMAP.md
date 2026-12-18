@@ -1,5 +1,7 @@
 # Price Watch Roadmap
 
+3.5 — Mail receipts (STORY-064).
+
 3.4 — Household inventory and finance (STORY-063).
 
 ## Vision

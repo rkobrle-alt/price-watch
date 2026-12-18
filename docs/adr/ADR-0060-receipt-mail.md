@@ -1,0 +1,2 @@
+# ADR-0060 · Inbound receipts
+Accepted. Outbound SMTP cannot read messages. Use optional read-only IMAP over verified TLS for one dedicated folder. A masked inbound app secret is supplied by the administrator and excluded from migration options. No new ports or external mail relay. Keep ADR-0058 review and fingerprint rules. Only pending extracted text, never original messages or attachments, may persist locally until review. Limit queue and fetch size. A local EML preview uses the same MIME decoder without network access.

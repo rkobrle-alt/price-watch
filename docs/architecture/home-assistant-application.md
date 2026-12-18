@@ -1,5 +1,7 @@
 # Home Assistant Application Architecture
 
+3.5 adds an isolated read-only mail poll after a catalog cycle (ADR-0060). Pending drafts share the ledger lock. Approval commits a receipt and consumes its draft atomically.
+
 3.4 uses ADR-0059 for receipt learning, inventory, monthly HTML and six aggregate states.
 
 Version 1.2.0 composes ADR-0035 daily-digest preparation. A private Lidl adapter

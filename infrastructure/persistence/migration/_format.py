@@ -24,6 +24,7 @@ IMPORT_OPTION_KEYS = frozenset(
         "migration_import_file",
         "migration_import_sha256",
         "migration_import_confirmation",
+        "receipt_imap_secret", "receipt_imap_user", "receipt_imap_folder", "receipt_imap_host",
     }
 )
 MAX_MANIFEST_BYTES = 64 * 1024

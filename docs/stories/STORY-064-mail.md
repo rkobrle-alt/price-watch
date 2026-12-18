@@ -1,0 +1,2 @@
+# STORY-064 · Mail receipts
+Infrastructure dashboard polls a dedicated folder only with explicit connection options. Decode Czech text, HTML or text PDF to pending drafts, with read-only UID fetch, duplicate suppression, size limits and generic errors. Support local EML preview through protected POST /mail. Verify no mail mutations, no secrets exported, restart, duplicate, discard, reviewed commit and network failure. Existing shopping remains available. Reviewed and ready.
